@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { components } from '@/api/schema'
 import { LoadError } from '@/components/load-error'
 import { LoadMore } from '@/components/load-more'
+import { useIsAdmin } from '@/features/session/session'
 import {
   formatDateTime,
   useStockSettings,
@@ -49,6 +50,7 @@ function CountDetail({ count }: { count: Count }) {
   const timeZone = useWarehouseTimeZone()
   const locations = useCountLocations(count)
   const skus = useNotFoundSkus(count)
+  const isAdmin = useIsAdmin()
   const [notice, setNotice] = useState('')
   const items = locations.data?.items
   const notVisited = items?.filter((item) => !item.visited)
@@ -63,7 +65,7 @@ function CountDetail({ count }: { count: Count }) {
         </h1>
         {isOpen(count) && (
           <div className="flex flex-wrap gap-3">
-            <CancelCountDialog count={count} onSaved={setNotice} />
+            {isAdmin && <CancelCountDialog count={count} onSaved={setNotice} />}
             <CompleteCountDialog
               count={count}
               onSaved={setNotice}
@@ -93,7 +95,7 @@ function CountDetail({ count }: { count: Count }) {
           Contar a próxima: {notVisited[0].location.code}
         </Link>
       )}
-      {count.status === 'completed' && <Result count={count} timeZone={timeZone} />}
+      {isAdmin && count.status === 'completed' && <Result count={count} timeZone={timeZone} />}
 
       <h2 className="text-xl font-semibold">Localizações não visitadas</h2>
       <LoadError query={locations} />
@@ -121,7 +123,7 @@ function CountDetail({ count }: { count: Count }) {
           )}
           {skus.isPending && <p role="status">Carregando os produtos…</p>}
           {notFound?.length === 0 && <p>Todos os produtos com estoque no ERP foram encontrados.</p>}
-          {notFound && notFound.length > 0 && <NotFound skus={notFound} />}
+          {notFound && notFound.length > 0 && <NotFound skus={notFound} linked={isAdmin} />}
           <LoadError query={skus} />
           <LoadMore query={skus} label="Carregar mais produtos" />
         </>
@@ -243,7 +245,7 @@ function Visited({ count, locations, timeZone }: VisitedProps) {
   )
 }
 
-function NotFound({ skus }: { skus: Schemas['Sku'][] }) {
+function NotFound({ skus, linked }: { skus: Schemas['Sku'][]; linked: boolean }) {
   return (
     <div className="bg-background overflow-x-auto rounded-sm border">
       <table className="w-full text-left">
@@ -259,9 +261,13 @@ function NotFound({ skus }: { skus: Schemas['Sku'][] }) {
           {skus.map((sku) => (
             <tr key={sku.id} className="align-top *:px-3 *:py-3">
               <th scope="row" className="font-medium">
-                <Link to="/produtos/$skuId" params={{ skuId: sku.id }} className={link}>
-                  {sku.code}
-                </Link>
+                {linked ? (
+                  <Link to="/produtos/$skuId" params={{ skuId: sku.id }} className={link}>
+                    {sku.code}
+                  </Link>
+                ) : (
+                  sku.code
+                )}
               </th>
               <td className="break-words">{sku.name}</td>
               <td className="whitespace-nowrap">

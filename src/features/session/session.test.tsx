@@ -1,7 +1,19 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { admin, at, me, problem, server, signedIn, userPage, users } from '@/test/api-mock'
+import {
+  admin,
+  at,
+  count,
+  countPage,
+  me,
+  problem,
+  server,
+  signedIn,
+  sku,
+  userPage,
+  users,
+} from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 
 const signedOut = http.get(at('/me'), () => problem(401, 'unauthenticated'))
@@ -63,32 +75,45 @@ describe('without a session', () => {
     expect(screen.queryByText(/Sua sessão terminou/)).not.toBeInTheDocument()
   })
 
-  test('refuses a stock staff account, which can then sign out', async () => {
-    const calls: string[] = []
+  test('takes stock staff to the counts, with nothing that only administrators can do', async () => {
+    const staff = { ...admin, displayName: 'João Lima', role: 'staff' as const }
+    const refused: string[] = []
+    const refuse = ({ request }: { request: Request }) => {
+      refused.push(new URL(request.url).pathname)
+      return problem(403, 'role_not_allowed')
+    }
     server.use(
-      http.post(at('/auth/login'), () =>
-        signedIn({ ...admin, displayName: 'João Lima', role: 'staff' }),
-      ),
-      http.post(at('/auth/logout'), () => {
-        calls.push('logout')
-        return new HttpResponse(null, { status: 204 })
+      http.post(at('/auth/login'), () => {
+        server.use(me(staff))
+        return signedIn(staff)
       }),
-      http.get(at('/users'), () => {
-        calls.push('users')
-        return problem(403, 'role_not_allowed')
-      }),
+      http.get(at('/users'), refuse),
+      http.get(at('/counts/{countId}/result'), refuse),
+      http.get(at('/counts/{countId}'), () => HttpResponse.json(count)),
+      http.get(at('/counts'), () => countPage([count])),
     )
-    const { user } = renderApp()
+    const { user, router } = renderApp()
     await signIn(user, 'joao')
-    expect(
-      await screen.findByRole('heading', { name: 'Acesso só para administradores' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('main')).toHaveFocus()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('link', { name: /Contar localizações/ }))
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(1)
+    expect(await screen.findByRole('button', { name: 'Concluir contagem' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar contagem' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Contar a próxima/ })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
-    expect(await screen.findByRole('heading', { name: 'Entrar no Overstock' })).toBeInTheDocument()
-    expect(calls).toEqual(['logout'])
+    // Not even by typing the address.
+    await act(() => router.navigate({ to: '/planta' }))
+    expect(await screen.findByRole('heading', { name: 'Contagens' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/contagens')
+
+    server.use(
+      http.get(at('/counts/{countId}'), () =>
+        HttpResponse.json({ ...count, status: 'completed', endedAt: '2027-01-10T06:00:00Z' }),
+      ),
+    )
+    await act(() => router.navigate({ to: '/contagens/$countId', params: { countId: 'c2' } }))
+    expect(await screen.findByText('Concluída')).toBeInTheDocument()
+    expect(await screen.findByText(sku.code)).not.toHaveAttribute('href')
+    expect(refused).toEqual([])
   })
 })
 

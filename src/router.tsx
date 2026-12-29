@@ -3,8 +3,10 @@ import {
   createRoute,
   createRouter,
   Link,
+  Navigate,
   redirect,
   type RouterHistory,
+  useRouterState,
 } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { errorMessage } from './api/error-message'
@@ -14,7 +16,6 @@ import { Button } from './components/ui/button'
 import { LayoutPage } from './features/layout/layout-page'
 import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
-import { SignOutButton } from './features/session/sign-out-button'
 import { SettingsPage } from './features/settings/settings-page'
 import { CountLocationPage } from './features/counts/count-location-page'
 import { CountPage } from './features/counts/count-page'
@@ -30,6 +31,8 @@ import { UsersPage } from './features/users/users-page'
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
 function Root() {
   const session = useSession()
+  // The page on the screen. During a redirect, the address already is the next one.
+  const pathname = useRouterState({ select: ({ matches }) => matches.at(-1)?.pathname ?? '/' })
   const wasSignedOut = useRef(false)
   const signedOut = session.data && !session.data.user
   useEffect(() => {
@@ -63,23 +66,9 @@ function Root() {
   }
   const { user, expired } = session.data
   if (!user) return <LoginScreen expired={expired} />
-  if (user.role !== 'admin') {
-    return (
-      <main
-        id="content"
-        tabIndex={-1}
-        className="mx-auto grid max-w-lg justify-items-start gap-4 p-6 outline-none"
-      >
-        <title>Acesso só para administradores | Overstock</title>
-        <h1 className="text-2xl font-semibold">Acesso só para administradores</h1>
-        <p>
-          Você entrou como {user.displayName}, uma conta sem acesso à administração. Para separar
-          pedidos e fazer contagens, use o aplicativo Overstock. Se você precisa administrar o
-          estoque, peça a um administrador para mudar seu perfil.
-        </p>
-        <SignOutButton />
-      </main>
-    )
+  // Stock staff only count. The API refuses them everything else that is for administrators.
+  if (user.role !== 'admin' && !/^\/contagens(\/|$)/.test(pathname)) {
+    return <Navigate to="/contagens" replace />
   }
   return <AppShell key={user.id} user={user} />
 }

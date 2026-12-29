@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { LoadError } from '@/components/load-error'
 import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
+import { useIsAdmin } from '@/features/session/session'
 import { NextCount } from '@/features/settings/next-count'
 import {
   formatDateTime,
@@ -19,6 +20,7 @@ export function CountsPage() {
   const items = counts.data?.pages.flatMap((page) => page.items)
   const open = items?.find(isOpen)
   const past = items?.filter((count) => !isOpen(count))
+  const isAdmin = useIsAdmin()
   const volatile = settings.data?.stockMode === 'volatile'
 
   return (
@@ -37,11 +39,18 @@ export function CountsPage() {
       <LoadError query={settings} />
       {settings.data && !volatile && (
         <p>
-          As contagens são para o estoque volátil. O modo é escolhido em{' '}
-          <Link to="/configuracoes" className="text-primary underline underline-offset-4">
-            Configurações
-          </Link>
-          .
+          As contagens são para o estoque volátil.{' '}
+          {isAdmin ? (
+            <>
+              O modo é escolhido em{' '}
+              <Link to="/configuracoes" className="text-primary underline underline-offset-4">
+                Configurações
+              </Link>
+              .
+            </>
+          ) : (
+            'O modo é escolhido por um administrador.'
+          )}
         </p>
       )}
       {settings.data && <NextCount settings={settings.data} />}
