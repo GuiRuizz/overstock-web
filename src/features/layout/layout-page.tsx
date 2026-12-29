@@ -79,7 +79,7 @@ type TableProps = {
 
 function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) {
   return (
-    <div className="bg-background overflow-auto rounded-sm border xl:max-h-[70vh]">
+    <div className="bg-background scroll-pt-20 overflow-auto rounded-sm border xl:max-h-[70vh]">
       <table className="w-full text-left">
         <caption className="sr-only">Colunas do armazém, com medidas em metros</caption>
         <thead className="text-muted-foreground bg-background sticky top-0 shadow-[0_1px_var(--color-input)]">
@@ -105,7 +105,7 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
                     id={selectButtonId(column.id)}
                     aria-pressed={selected}
                     onClick={() => onSelect(column.id)}
-                    className="aria-pressed:border-beam text-primary min-h-10 scroll-mt-20 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
+                    className="aria-pressed:border-beam text-primary min-h-10 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
                   >
                     {column.code}
                   </button>
