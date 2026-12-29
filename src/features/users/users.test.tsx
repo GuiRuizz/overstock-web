@@ -43,6 +43,7 @@ test('loads the next page with the cursor', async () => {
   expect(await row(/Bia Reis/)).toBeInTheDocument()
   expect(await row(/João Lima/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Carregar mais usuários' })).not.toBeInTheDocument()
+  expect(screen.getByText('Fim da lista.')).toHaveFocus()
 })
 
 test.each([
@@ -90,7 +91,7 @@ test('creates a user, and a retry after a lost answer keeps the idempotency key'
   await user.click(screen.getByRole('radio', { name: /Administrador/ }))
   await submitNew(user)
 
-  expect(await screen.findByText('Rui Alves foi cadastrado.')).toBeInTheDocument()
+  expect(await screen.findByText('Conta de Rui Alves criada.')).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Novo usuário' })).toHaveFocus()
   expect(sent[0]!.key).toMatch(/^[0-9a-f-]{36}$/)
@@ -213,7 +214,7 @@ test('asks before deactivating, and Escape returns to the button', async () => {
   await user.click(open)
   const dialog = screen.getByRole('dialog', { name: 'Desativar João Lima?' })
   await user.click(within(dialog).getByRole('button', { name: 'Desativar' }))
-  expect(await screen.findByText('João Lima foi desativado.')).toBeInTheDocument()
+  expect(await screen.findByText('Conta de João Lima desativada.')).toBeInTheDocument()
   expect(sent).toEqual([{ id: joao.id, version: 3, active: false }])
 })
 
@@ -222,7 +223,7 @@ test('activates a user', async () => {
   const { user } = renderApp()
   await user.click(await screen.findByRole('button', { name: 'Ativar Bia Reis' }))
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ativar' }))
-  expect(await screen.findByText('Bia Reis foi ativado.')).toBeInTheDocument()
+  expect(await screen.findByText('Conta de Bia Reis ativada.')).toBeInTheDocument()
   expect(sent).toEqual([{ id: bia.id, version: 2, active: true }])
 })
 
@@ -230,6 +231,9 @@ test('explains why the last administrator stays', async () => {
   recordPatches(() => problem(409, 'last_admin'))
   const { user } = renderApp()
   await user.click(await screen.findByRole('button', { name: 'Desativar Ana Souza' }))
+  expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+    'Esta é a sua conta: você sairá agora e não poderá mais entrar.',
+  )
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Desativar' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(/único administrador ativo/)
 })

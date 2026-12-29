@@ -21,9 +21,11 @@ const verb = (user: User) => (user.active ? 'Desativar' : 'Ativar')
 /** Asks before activating or deactivating a user. */
 export function StatusDialog({
   user: current,
+  isOwn,
   onSaved,
 }: {
   user: User
+  isOwn: boolean
   onSaved: (message: string) => void
 }) {
   // As it was when the dialog opened, so a refresh of the list cannot reverse the question.
@@ -39,7 +41,7 @@ export function StatusDialog({
       ),
     onSuccess: (saved) => {
       setUser(null)
-      onSaved(`${saved.displayName} foi ${saved.active ? 'ativado' : 'desativado'}.`)
+      onSaved(`Conta de ${saved.displayName} ${saved.active ? 'ativada' : 'desativada'}.`)
     },
     onSettled: () => refreshUsers(current.id),
   })
@@ -63,9 +65,11 @@ export function StatusDialog({
             {verb(user)} {user.displayName}?
           </DialogTitle>
           <DialogDescription>
-            {user.active
-              ? 'As sessões abertas desta conta serão encerradas e ela não poderá mais entrar. O histórico é mantido, e você pode ativá-la de novo.'
-              : 'A conta poderá entrar de novo com a senha que já tinha.'}
+            {user.active && isOwn
+              ? 'Esta é a sua conta: você sairá agora e não poderá mais entrar.'
+              : user.active
+                ? 'As sessões abertas desta conta serão encerradas e ela não poderá mais entrar. O histórico é mantido, e você pode ativá-la de novo.'
+                : 'A conta poderá entrar de novo com a senha que já tinha.'}
           </DialogDescription>
           {save.isError && <ErrorAlert>{errorMessage(save.error)}</ErrorAlert>}
           <DialogFooter>

@@ -4,7 +4,7 @@ const byCode: Record<string, string> = {
   validation_failed: 'Confira os dados informados.',
   username_taken: 'Este nome de usuário já está em uso. Escolha outro.',
   last_admin:
-    'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outro administrador.',
+    'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outra conta de administrador.',
   version_conflict:
     'Este usuário foi alterado depois que você abriu esta janela. Feche e abra de novo para ver os dados atuais.',
   idempotency_key_reused:

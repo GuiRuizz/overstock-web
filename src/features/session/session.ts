@@ -19,14 +19,18 @@ export function useSession() {
   return useQuery({
     queryKey: sessionKey,
     staleTime: 30_000,
-    queryFn: async ({ client }): Promise<Session> => {
+    queryFn: async ({ client, signal }): Promise<Session> => {
+      const previous = client.getQueryData<Session>(sessionKey)
+      let session: Session
       try {
-        return { user: await request(api.GET('/me')), expired: false }
+        session = { user: await request(api.GET('/me', { signal })), expired: false }
       } catch (error) {
         if (!isUnauthenticated(error)) throw error
-        const previous = client.getQueryData<Session>(sessionKey)
-        return { user: null, expired: Boolean(previous?.user ?? previous?.expired) }
+        session = { user: null, expired: Boolean(previous?.user ?? previous?.expired) }
       }
+      // Another tab can sign out, or sign in as someone else.
+      if (previous?.user && previous.user.id !== session.user?.id) removeUserData(client)
+      return session
     },
   })
 }
@@ -34,11 +38,14 @@ export function useSession() {
 export const getSessionUser = (client: QueryClient) =>
   client.getQueryData<Session>(sessionKey)?.user
 
+/** What one user loaded must not reach the next one. */
+const removeUserData = (client: QueryClient) =>
+  client.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] })
+
 export async function setSession(client: QueryClient, session: Session) {
   // An answer to an older /me request must not replace this.
   await client.cancelQueries({ queryKey: sessionKey })
-  // What the previous user loaded must not reach the next one.
-  if (session.user) client.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] })
+  removeUserData(client)
   client.setQueryData<Session>(sessionKey, session)
 }
 

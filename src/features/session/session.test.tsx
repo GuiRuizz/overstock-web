@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { admin, at, me, problem, server, signedIn, users } from '@/test/api-mock'
+import { admin, at, me, problem, server, signedIn, userPage, users } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 
 const signedOut = http.get(at('/me'), () => problem(401, 'unauthenticated'))
@@ -24,9 +24,13 @@ describe('without a session', () => {
       }),
     )
     const { user } = renderApp()
+    await screen.findByLabelText('Usuário')
+    expect(document.title).toBe('Entrar | Overstock')
     await signIn(user)
 
     expect(await screen.findByRole('heading', { name: 'Usuários' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
+    expect(document.title).toBe('Usuários | Overstock')
     expect(body).toEqual({ username: 'ana', password: 'uma senha longa', client: 'web' })
     expect(localStorage).toHaveLength(0)
     expect(sessionStorage).toHaveLength(0)
@@ -77,6 +81,7 @@ describe('without a session', () => {
     expect(
       await screen.findByRole('heading', { name: 'Acesso só para administradores' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Sair' }))
@@ -116,7 +121,45 @@ test('says that the user is still signed in when sign-out fails', async () => {
   server.use(http.post(at('/auth/logout'), () => HttpResponse.error()))
   const { user } = renderApp()
   await user.click(await screen.findByRole('button', { name: 'Sair' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Você continua conectado.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sua sessão continua aberta.')
+})
+
+test('drops the loaded data when another tab signed in as someone else', async () => {
+  const { client } = renderApp()
+  await screen.findByRole('button', { name: 'Editar João Lima' })
+  server.use(
+    me({ ...admin, id: users[2]!.id, displayName: 'Bia Reis' }),
+    http.get(at('/users'), () => new Promise<never>(() => {})),
+  )
+  await client.invalidateQueries({ queryKey: ['session'] })
+  expect(await screen.findByText('Carregando usuários…')).toBeInTheDocument()
+  expect(screen.queryByText('João Lima')).not.toBeInTheDocument()
+  expect(screen.getByRole('banner')).toHaveTextContent('Bia Reis')
+})
+
+test('renaming yourself updates the name in the header', async () => {
+  const renamed = { displayName: 'Ana Melo' }
+  server.use(
+    http.patch(at('/users/{userId}'), () => {
+      server.use(me({ ...admin, ...renamed }), http.get(at('/users'), () => userPage([])))
+      return HttpResponse.json({ ...users[0]!, ...renamed })
+    }),
+  )
+  const { user } = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Editar Ana Souza' }))
+  await user.clear(screen.getByLabelText('Nome'))
+  await user.type(screen.getByLabelText('Nome'), 'Ana Melo')
+  await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+  await waitFor(() => expect(screen.getByRole('banner')).toHaveTextContent('Ana Melo'))
+})
+
+test('returns to sign-in when a change is answered with 401', async () => {
+  server.use(http.patch(at('/users/{userId}'), () => problem(401, 'unauthenticated')))
+  const { user } = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Desativar João Lima' }))
+  await user.click(screen.getByRole('button', { name: 'Desativar' }))
+  expect(await screen.findByText(/Sua sessão terminou/)).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('a user who signs in next does not see data loaded by the previous one', async () => {

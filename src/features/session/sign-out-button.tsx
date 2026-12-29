@@ -28,7 +28,7 @@ export function SignOutButton() {
       {/* Only the server can clear the cookie, so the user must know they are still signed in. */}
       {logout.isError && (
         <div className="basis-full">
-          <ErrorAlert>Você continua conectado. {errorMessage(logout.error)}</ErrorAlert>
+          <ErrorAlert>Sua sessão continua aberta. {errorMessage(logout.error)}</ErrorAlert>
         </div>
       )}
     </>
