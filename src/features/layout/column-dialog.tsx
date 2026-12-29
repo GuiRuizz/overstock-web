@@ -1,19 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { api, ApiError, isGone, request } from '@/api/client'
 import { errorMessage, refusedFields } from '@/api/error-message'
 import { useAttemptKey } from '@/api/use-attempt-key'
 import { Field } from '@/components/field'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { FormDialog } from '@/components/form-dialog'
 import { formatMetres } from '@/lib/metres'
 import { ColumnError } from './column-error'
 import {
@@ -33,7 +24,6 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
   const [opened, setOpened] = useState<{ column?: Column } | null>(null)
   const column = opened?.column
   const [errors, setErrors] = useState<ColumnErrors>({})
-  const formRef = useRef<HTMLFormElement>(null)
   const attempt = useAttemptKey()
   const rowGone = useRef(false)
   const refreshLayout = useRefreshLayout()
@@ -75,10 +65,6 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
     onSettled: refreshLayout,
   })
 
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus()
-  }, [errors])
-
   function changeOpen(open: boolean) {
     if (save.isPending) return
     save.reset()
@@ -106,75 +92,62 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
   })
 
   return (
-    <Dialog open={opened !== null} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent
-        onCloseAutoFocus={(event) => {
-          if (!rowGone.current) return
-          // The button that opened the dialog goes away with its row.
-          event.preventDefault()
-          document.getElementById('content')?.focus()
-        }}
-      >
-        <DialogTitle>{column ? `Editar coluna ${column.code}` : 'Nova coluna'}</DialogTitle>
-        <DialogDescription>
-          Medidas em metros. A posição é a do centro da coluna no piso.
-        </DialogDescription>
-        <form ref={formRef} noValidate onSubmit={submit} className="grid gap-5">
-          <Field
-            label="Código"
-            name="code"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            defaultValue={column?.code}
-            hint="Por exemplo, A03. Os níveis recebem os códigos A03-1, A03-2 e assim por diante."
-            error={errors.code}
-          />
-          <div className="grid items-start gap-5 sm:grid-cols-2">
-            <Field label="Posição X (m)" {...metres('xMm')} />
-            <Field label="Posição Y (m)" {...metres('yMm')} />
-          </div>
-          <div className="grid items-start gap-5 sm:grid-cols-3">
-            <Field label="Largura (m)" inputMode="decimal" {...metres('widthMm')} />
-            <Field label="Profundidade (m)" inputMode="decimal" {...metres('depthMm')} />
-            <Field label="Altura (m)" inputMode="decimal" {...metres('heightMm')} />
-          </div>
-          <div className="grid items-start gap-5 sm:grid-cols-2">
-            <Field
-              label="Rotação (graus)"
-              name="rotationDeg"
-              inputMode="numeric"
-              autoComplete="off"
-              defaultValue={column?.rotationDeg ?? 0}
-              hint="Sentido anti-horário, vista de cima."
-              error={errors.rotationDeg}
-            />
-            <Field
-              label="Níveis"
-              name="levelCount"
-              inputMode="numeric"
-              autoComplete="off"
-              defaultValue={column?.levels.length}
-              hint={
-                column
-                  ? 'Se diminuir, os níveis de cima são removidos.'
-                  : 'O nível 1 é o mais baixo.'
-              }
-              error={errors.levelCount}
-            />
-          </div>
-          {save.isError && !errors.code && <ColumnError error={save.error} />}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancelar</Button>
-            </DialogClose>
-            <Button type="submit" aria-disabled={save.isPending}>
-              {save.isPending ? 'Salvando…' : column ? 'Salvar alterações' : 'Criar coluna'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={opened !== null}
+      onOpenChange={changeOpen}
+      trigger={trigger}
+      title={column ? `Editar coluna ${column.code}` : 'Nova coluna'}
+      description="Medidas em metros. A posição é a do centro da coluna no piso."
+      errors={errors}
+      submitLabel={column ? 'Salvar alterações' : 'Criar coluna'}
+      pending={save.isPending}
+      onSubmit={submit}
+      rowGone={rowGone}
+    >
+      <Field
+        label="Código"
+        name="code"
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        defaultValue={column?.code}
+        hint="Por exemplo, A03. Os níveis recebem os códigos A03-1, A03-2 e assim por diante."
+        error={errors.code}
+      />
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <Field label="Posição X (m)" {...metres('xMm')} />
+        <Field label="Posição Y (m)" {...metres('yMm')} />
+      </div>
+      <div className="grid items-start gap-5 sm:grid-cols-3">
+        <Field label="Largura (m)" inputMode="decimal" {...metres('widthMm')} />
+        <Field label="Profundidade (m)" inputMode="decimal" {...metres('depthMm')} />
+        <Field label="Altura (m)" inputMode="decimal" {...metres('heightMm')} />
+      </div>
+      <div className="grid items-start gap-5 sm:grid-cols-2">
+        <Field
+          label="Rotação (graus)"
+          name="rotationDeg"
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={column?.rotationDeg ?? 0}
+          hint="Sentido anti-horário, vista de cima."
+          error={errors.rotationDeg}
+        />
+        <Field
+          label="Níveis"
+          name="levelCount"
+          inputMode="numeric"
+          autoComplete="off"
+          defaultValue={column?.levels.length}
+          hint={
+            column
+              ? 'Se diminuir, os níveis de cima são removidos.'
+              : 'O nível 1 é o mais baixo.'
+          }
+          error={errors.levelCount}
+        />
+      </div>
+      {save.isError && !errors.code && <ColumnError error={save.error} />}
+    </FormDialog>
   )
 }

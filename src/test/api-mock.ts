@@ -76,6 +76,65 @@ export const settings: Schemas['StockSettings'] = {
   version: 5,
 }
 
+export const sku: Schemas['Sku'] = {
+  id: 'id-SKU001',
+  code: 'SKU001',
+  name: 'Calça jeans',
+  photoUrl: null,
+  barcode: '0789',
+  active: true,
+  lexosUnits: 50,
+  needsLocation: false,
+  placedUnits: null,
+  unplacedUnits: null,
+  overplacedUnits: null,
+}
+
+/** 5 × 12, 2 × 20 and 3 loose units of the SKU at A3-2. */
+export const placement: Schemas['Placement'] = {
+  id: 'id-placement',
+  sku,
+  location: columns[1].levels[1]!,
+  quantity: {
+    boxes: [
+      { unitsPerBox: 12, count: 5 },
+      { unitsPerBox: 20, count: 2 },
+    ],
+    looseUnits: 3,
+    totalUnits: 103,
+  },
+  quantityRecordedAt: '2027-01-08T15:00:00Z',
+  reservedUnits: 0,
+  lastSeenAt: '2027-01-10T04:00:00Z',
+  possiblyOutdated: false,
+  reportedMissingAt: null,
+  version: 4,
+}
+
+/** The same warehouse in fixed mode. */
+export const fixedColumns = columns.map((item) => ({
+  ...item,
+  levels: item.levels.map((level) => ({ ...level, stockMode: 'fixed' as const })),
+}))
+export const fixedPlacement: Schemas['Placement'] = {
+  ...placement,
+  location: fixedColumns[1]!.levels[1]!,
+}
+
+export const skuPage = (items: Schemas['Sku'][], nextCursor: string | null = null) =>
+  HttpResponse.json<Schemas['SkuPage']>({ items, nextCursor })
+
+export const skuDetail = (placements: Schemas['Placement'][], item = sku) =>
+  HttpResponse.json<Schemas['SkuDetail']>({ sku: item, placements })
+
+export const connection: Schemas['LexosConnection'] = {
+  state: 'connected',
+  fake: false,
+  lastSuccessfulSyncAt: '2027-01-10T04:00:00Z',
+  lastError: null,
+  runningSyncId: null,
+}
+
 export const me = (user: Schemas['CurrentUser']) => http.get(at('/me'), () => HttpResponse.json(user))
 
 export const signedIn = (user: Schemas['CurrentUser']) =>
@@ -99,10 +158,19 @@ export const problem = (
     { status, headers: { 'Content-Type': 'application/problem+json', ...headers } },
   )
 
-/** By default: signed in as an administrator, with three users, two columns and volatile stock. */
+/** By default: signed in as an administrator, with three users, two columns, volatile stock and one SKU. */
 export const server = setupServer(
   me(admin),
   http.get(at('/users'), () => userPage(users)),
   http.get(at('/layout'), () => layout(columns)),
   http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
+  http.get(at('/skus'), () => skuPage([sku])),
+  http.get(at('/skus/{skuId}'), () => skuDetail([placement])),
+  http.get(at('/integrations/lexos'), () => HttpResponse.json(connection)),
+  http.get(at('/sync/status'), () =>
+    HttpResponse.json<Schemas['SyncStatus']>({
+      lastSuccessfulSyncAt: connection.lastSuccessfulSyncAt,
+      stale: false,
+    }),
+  ),
 )

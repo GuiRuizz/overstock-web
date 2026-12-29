@@ -16,6 +16,11 @@ import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
 import { SignOutButton } from './features/session/sign-out-button'
 import { SettingsPage } from './features/settings/settings-page'
+import { HistoryPage, type HistorySearch } from './features/stock/history-page'
+import { LocationPage } from './features/stock/location-page'
+import { SkuPage } from './features/stock/sku-page'
+import { SkusPage } from './features/stock/skus-page'
+import type { SkuFilter } from './features/stock/stock'
 import { UsersPage } from './features/users/users-page'
 
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
@@ -121,7 +126,59 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
-const routeTree = rootRoute.addChildren([homeRoute, layoutRoute, settingsRoute, usersRoute])
+// The router reads a value such as 123 in the address as a number.
+const text = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) || undefined : undefined
+const day = (value: unknown) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value))
+    ? value
+    : undefined
+
+const skusRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/produtos',
+  validateSearch: ({ q, list }): SkuFilter => ({
+    q: text(q)?.slice(0, 100),
+    list: list === 'needs_location' || list === 'overplaced' ? list : undefined,
+  }),
+  component: SkusPage,
+})
+
+const skuRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/produtos/$skuId',
+  component: SkuPage,
+})
+
+const locationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/localizacoes/$locationId',
+  component: LocationPage,
+})
+
+const historyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/historico',
+  validateSearch: (search): HistorySearch => ({
+    skuId: text(search.skuId),
+    locationId: text(search.locationId),
+    userId: text(search.userId),
+    from: day(search.from),
+    to: day(search.to),
+  }),
+  component: HistoryPage,
+})
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  layoutRoute,
+  skusRoute,
+  skuRoute,
+  locationRoute,
+  historyRoute,
+  settingsRoute,
+  usersRoute,
+])
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, history })

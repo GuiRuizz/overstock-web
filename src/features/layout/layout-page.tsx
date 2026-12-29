@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { errorMessage } from '@/api/error-message'
-import { ErrorAlert } from '@/components/error-alert'
+import { Link } from '@tanstack/react-router'
+import { Fragment, useState } from 'react'
+import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { formatMetres } from '@/lib/metres'
 import { ColumnDialog } from './column-dialog'
@@ -35,18 +35,7 @@ export function LayoutPage() {
       <p role="status" className="min-h-6 font-medium">
         {layout.isPending ? 'Carregando a planta…' : notice}
       </p>
-      {layout.isError && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorAlert>{errorMessage(layout.error)}</ErrorAlert>
-          <Button
-            variant="outline"
-            aria-disabled={layout.isFetching}
-            onClick={() => !layout.isFetching && layout.refetch()}
-          >
-            {layout.isFetching ? 'Carregando…' : 'Tentar novamente'}
-          </Button>
-        </div>
-      )}
+      <LoadError query={layout} />
       {columns?.length === 0 && (
         <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
       )}
@@ -98,43 +87,67 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
           {columns.map((column) => {
             const selected = column.id === selectedId
             return (
-              <tr key={column.id} className={`*:px-3 *:py-2 ${selected ? 'bg-muted' : ''}`}>
-                <th scope="row">
-                  <button
-                    type="button"
-                    id={selectButtonId(column.id)}
-                    aria-pressed={selected}
-                    onClick={() => onSelect(column.id)}
-                    className="aria-pressed:border-beam text-primary min-h-10 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
-                  >
-                    {column.code}
-                  </button>
-                </th>
-                <td className="whitespace-nowrap">
-                  {formatMetres(column.xMm)}; {formatMetres(column.yMm)}
-                </td>
-                <td className="whitespace-nowrap">
-                  {[column.widthMm, column.depthMm, column.heightMm].map(formatMetres).join(' × ')}
-                </td>
-                <td>{column.rotationDeg}°</td>
-                <td>{column.levels.length}</td>
-                <td className="text-right whitespace-nowrap">
-                  <ColumnDialog
-                    column={column}
-                    onSaved={onChanged}
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        className="px-2"
-                        aria-label={`Editar coluna ${column.code}`}
+              <Fragment key={column.id}>
+                <tr className={`*:px-3 *:py-2 ${selected ? 'bg-muted' : ''}`}>
+                  <th scope="row">
+                    <button
+                      type="button"
+                      id={selectButtonId(column.id)}
+                      aria-pressed={selected}
+                      onClick={() => onSelect(column.id)}
+                      className="aria-pressed:border-beam text-primary min-h-10 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
+                    >
+                      {column.code}
+                    </button>
+                  </th>
+                  <td className="whitespace-nowrap">
+                    {formatMetres(column.xMm)}; {formatMetres(column.yMm)}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {[column.widthMm, column.depthMm, column.heightMm].map(formatMetres).join(' × ')}
+                  </td>
+                  <td>{column.rotationDeg}°</td>
+                  <td>{column.levels.length}</td>
+                  <td className="text-right whitespace-nowrap">
+                    <ColumnDialog
+                      column={column}
+                      onSaved={onChanged}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          className="px-2"
+                          aria-label={`Editar coluna ${column.code}`}
+                        >
+                          Editar
+                        </Button>
+                      }
+                    />
+                    <RemoveColumnDialog column={column} onRemoved={onChanged} />
+                  </td>
+                </tr>
+                {selected && (
+                  <tr className="bg-muted border-t-0!">
+                    <td colSpan={6} className="px-5 pb-3">
+                      <ul
+                        aria-label={`Níveis da coluna ${column.code}`}
+                        className="flex flex-wrap items-center gap-x-4"
                       >
-                        Editar
-                      </Button>
-                    }
-                  />
-                  <RemoveColumnDialog column={column} onRemoved={onChanged} />
-                </td>
-              </tr>
+                        {column.levels.map((level) => (
+                          <li key={level.id}>
+                            <Link
+                              to="/localizacoes/$locationId"
+                              params={{ locationId: level.id }}
+                              className="text-primary inline-block py-2 underline underline-offset-4"
+                            >
+                              Ver {level.code}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             )
           })}
         </tbody>
