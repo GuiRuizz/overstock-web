@@ -14,9 +14,9 @@ export function NextCount({ settings: { schedule, openCountId, timeZone } }: Pro
   return (
     <section
       aria-label="Próxima contagem"
-      className={`bg-background flex gap-3 rounded-sm border-l-4 p-4 ${late ? 'border-destructive' : 'border-beam'}`}
+      className={`flex gap-3 rounded-xl p-4 ${late ? 'border-destructive border bg-background' : 'bg-primary-soft'}`}
     >
-      <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${late ? 'text-destructive' : ''}`} />
+      <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${late ? 'text-destructive' : 'text-primary'}`} />
       <div>
         <p className="font-semibold">
           {late

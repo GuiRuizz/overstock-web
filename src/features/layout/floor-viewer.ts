@@ -39,12 +39,12 @@ type Handlers = {
 
 const colors = {
   floor: new Color('#ffffff'),
-  wall: new Color('#6f7e8b'),
-  post: new Color('#173a5e'),
-  beam: new Color('#f28c28'),
-  board: new Color('#cdd5dc'),
-  selected: new Color('#1d6fd1'),
-  problem: new Color('#b3261e'),
+  wall: new Color('#8fa3c2'),
+  post: new Color('#112035'),
+  beam: new Color('#005bfc'),
+  board: new Color('#c9dcff'),
+  selected: new Color('#ffb020'),
+  problem: new Color('#c0261c'),
 }
 const up = new Vector3(0, 1, 0)
 
@@ -58,7 +58,7 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
   canvas.className = 'block size-full touch-none'
   container.append(canvas)
   const scene = new Scene()
-  scene.background = new Color('#edf1f4')
+  scene.background = new Color('#e3edff')
   const sun = new DirectionalLight('#ffffff', 1.6)
   sun.position.set(0.5, 1, 0.8)
   scene.add(new HemisphereLight('#ffffff', '#b8c2cb', 2), sun)
@@ -228,7 +228,7 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
     for (let y = step; y < depth; y += step) lines.push(0, 0, -y, width, 0, -y)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(lines, 3))
-    ground.add(new LineSegments(geometry, new LineBasicMaterial({ color: '#cdd5dc' })))
+    ground.add(new LineSegments(geometry, new LineBasicMaterial({ color: '#c9dcff' })))
   }
 
   function drawRacks() {
@@ -384,12 +384,12 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
 
 function createLabel(text: string) {
   const canvas = document.createElement('canvas')
-  const font = '600 44px Barlow, sans-serif'
+  const font = '700 44px "Figtree Variable", sans-serif'
   const context = canvas.getContext('2d')!
   context.font = font
   canvas.width = Math.ceil(context.measureText(text).width) + 28
   canvas.height = 60
-  context.fillStyle = '#16212c'
+  context.fillStyle = '#112035'
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.font = font
   context.fillStyle = '#ffffff'

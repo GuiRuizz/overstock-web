@@ -53,7 +53,7 @@ function Root() {
     return (
       <main className="mx-auto grid max-w-lg justify-items-start gap-4 p-6">
         <title>Erro | Overstock</title>
-        <h1 className="text-2xl font-semibold">Overstock</h1>
+        <h1>Overstock</h1>
         <ErrorAlert>{errorMessage(session.error)}</ErrorAlert>
         <Button
           aria-disabled={session.isFetching}
@@ -78,7 +78,7 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => (
     <>
       <title>Página não encontrada | Overstock</title>
-      <h1 className="text-2xl font-semibold">Página não encontrada</h1>
+      <h1>Página não encontrada</h1>
       <Link to="/usuarios" className="text-primary underline">
         Ir para Usuários
       </Link>
@@ -87,7 +87,7 @@ const rootRoute = createRootRoute({
   errorComponent: () => (
     <main className="grid justify-items-start gap-4 p-6">
       <title>Erro | Overstock</title>
-      <h1 className="text-2xl font-semibold">Esta página parou de funcionar</h1>
+      <h1>Esta página parou de funcionar</h1>
       <Button onClick={() => window.location.reload()}>Recarregar a página</Button>
     </main>
   ),

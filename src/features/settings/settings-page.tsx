@@ -28,7 +28,7 @@ export function SettingsPage() {
   return (
     <div className="grid max-w-2xl gap-5">
       <title>Configurações de estoque | Overstock</title>
-      <h1 className="text-2xl font-semibold">Configurações de estoque</h1>
+      <h1>Configurações de estoque</h1>
       {settings.isPending && <p role="status">Carregando as configurações…</p>}
       <LoadError query={settings} />
       {settings.data && (
@@ -119,10 +119,10 @@ function SettingsForm({ settings }: { settings: Settings }) {
       ref={formRef}
       noValidate
       onSubmit={submit}
-      className="bg-background grid gap-6 rounded-sm border p-6"
+      className="panel grid gap-6 p-6"
     >
       {!base.chosen && (
-        <p className="border-beam bg-muted border-l-4 p-3">
+        <p className="notice">
           Escolha como este armazém trabalha. Você pode mudar depois.
         </p>
       )}
@@ -151,7 +151,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
         )}
         <div role="status">
           {base.chosen && mode !== base.stockMode && (
-            <p className="border-beam bg-muted mt-3 border-l-4 p-3">
+            <p className="notice mt-3">
               {mode === 'fixed'
                 ? 'Para mudar para fixo, é preciso ter concluído nas últimas 24 horas uma contagem completa com quantidades, e não pode haver pedidos em separação. Sem estoque registrado, a contagem não é necessária.'
                 : 'Ao mudar para volátil, as reservas dos pedidos terminam. Para voltar ao modo fixo, será preciso fazer uma contagem completa com quantidades.'}

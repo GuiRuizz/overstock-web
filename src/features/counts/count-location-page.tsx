@@ -45,8 +45,8 @@ export function CountLocationPage() {
       <Link to="/contagens/$countId" params={{ countId }} className={link}>
         Voltar para a contagem
       </Link>
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p role="status" className="min-h-6 font-medium">
+      <h1>{title}</h1>
+      <p role="status" className="-my-2 min-h-6 font-medium">
         {count.isPending || contents.isPending ? 'Carregando a localização…' : notice}
       </p>
       <LoadError query={count} />
@@ -189,7 +189,7 @@ function LocationForm({ count, contents, reload, onFinished }: FormProps) {
         busque e adicione.
       </p>
       <SkuSearch known={skus} onPick={add} />
-      <p role="status" className="min-h-6">
+      <p role="status" className="-my-2 min-h-6">
         {found}
       </p>
 
@@ -223,7 +223,7 @@ function LocationForm({ count, contents, reload, onFinished }: FormProps) {
           </Button>
         )}
         {leaving.length > 0 && (
-          <p className="border-beam bg-background border-l-4 p-3">
+          <p className="notice">
             <strong className="font-semibold">Sem marcação: </strong>
             {leaving.map((sku) => sku.code).join(', ')}. Ao finalizar,{' '}
             {leaving.length === 1 ? 'esse produto sai' : 'esses produtos saem'} de {location.code}.
@@ -284,7 +284,7 @@ function SkuRow(props: SkuRowProps) {
   const quantity = recorded?.quantity
   const boxes = quantity && formatBoxes(quantity)
   return (
-    <li role="group" aria-label={sku.code} className="bg-background grid gap-3 rounded-sm border p-4">
+    <li role="group" aria-label={sku.code} className="panel has-checked:border-primary grid gap-3 p-4">
       <label className="flex min-h-10 cursor-pointer items-center gap-4">
         <input
           type="checkbox"
@@ -384,7 +384,7 @@ function SkuSearch({ known, onPick }: { known: Sku[]; onPick: (sku: Sku) => void
       {data && data.items.length > 0 && (
         <ul
           aria-label="Produtos encontrados"
-          className="bg-background max-h-72 max-w-xl divide-y overflow-y-auto rounded-sm border"
+          className="panel max-h-72 max-w-xl divide-y overflow-y-auto"
         >
           {data.items.map((sku) => (
             <li key={sku.id} className="flex items-center gap-3 px-3 py-2">

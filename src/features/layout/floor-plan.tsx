@@ -21,7 +21,7 @@ export function FloorPlan({ columns, selectedId, onSelect }: Props) {
       role="img"
       aria-label="Planta do armazém. A tabela lista as mesmas colunas."
       viewBox={`${left - margin} ${top - margin} ${right - left + 2 * margin} ${bottom - top + 2 * margin}`}
-      className="bg-background max-h-[70vh] min-h-60 w-full rounded-sm border"
+      className="panel max-h-[70vh] min-h-60 w-full"
     >
       {columns.map((column) => {
         const selected = column.id === selectedId

@@ -37,10 +37,10 @@ export function LayoutPage() {
     <div className="grid gap-5">
       <title>Planta | Overstock</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Planta do armazém</h1>
+        <h1>Planta do armazém</h1>
         <ColumnDialog trigger={<Button variant={floor ? 'outline' : 'default'}>Nova coluna</Button>} onSaved={setNotice} />
       </div>
-      <p role="status" className="min-h-6 font-medium">
+      <p role="status" className="-my-2 min-h-6 font-medium">
         {layout.isPending ? 'Carregando a planta…' : notice}
       </p>
       <LoadError query={layout} />
@@ -68,7 +68,7 @@ export function LayoutPage() {
         <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
       )}
       {columns && columns.length > 0 && (
-        <div className={floor ? '' : 'grid items-start gap-6 xl:grid-cols-[2fr_3fr]'}>
+        <div className={floor ? 'min-w-0' : 'grid min-w-0 items-start gap-6 xl:grid-cols-[2fr_3fr]'}>
           {!floor && (
             <div className="grid gap-2">
               <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
@@ -98,7 +98,7 @@ type TableProps = {
 
 function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) {
   return (
-    <div className="bg-background scroll-pt-20 overflow-auto rounded-sm border xl:max-h-[70vh]">
+    <div className="panel scroll-pt-20 overflow-auto xl:max-h-[70vh]">
       <table className="w-full text-left">
         <caption className="sr-only">Colunas do armazém, com medidas em metros</caption>
         <thead className="text-muted-foreground bg-background sticky top-0 shadow-[0_1px_var(--color-input)]">
@@ -125,7 +125,7 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
                       id={selectButtonId(column.id)}
                       aria-pressed={selected}
                       onClick={() => onSelect(column.id)}
-                      className="aria-pressed:border-beam text-primary min-h-10 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
+                      className="aria-pressed:bg-beam aria-pressed:text-foreground text-primary min-h-9 rounded-lg px-3 font-semibold underline-offset-4 hover:underline"
                     >
                       {column.code}
                     </button>

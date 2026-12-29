@@ -96,7 +96,7 @@ export function ErpPanel() {
   return (
     <section
       aria-label="Dados do ERP"
-      className="bg-background flex flex-wrap items-start justify-between gap-4 rounded-sm border p-4"
+      className="panel flex flex-wrap items-start justify-between gap-4 p-4"
     >
       <div className="grid gap-1">
         <p className="font-semibold">{stateText(connection.data)}</p>
