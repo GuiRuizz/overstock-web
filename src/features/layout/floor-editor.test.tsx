@@ -4,10 +4,10 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import type { components } from '@/api/schema'
 import { at, columns, layout, problem, server } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
-import type { createFloorViewer, Rack } from './floor-viewer'
+import type { Handlers as Viewer } from './floor-viewer'
+import type { Rack } from './rack'
 
 type Column = components['schemas']['Column']
-type Viewer = Parameters<typeof createFloorViewer>[1]
 
 // jsdom has no WebGL. This stands in for the drawing, and hands its events to the tests.
 const fake = vi.hoisted(() => ({

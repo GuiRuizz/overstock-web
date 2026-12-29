@@ -3,6 +3,7 @@ import {
   BoxesIcon,
   ClipboardCheckIcon,
   HistoryIcon,
+  PackageOpenIcon,
   SlidersHorizontalIcon,
   UsersIcon,
   WarehouseIcon,
@@ -15,6 +16,7 @@ import { CountReminder } from '@/features/settings/count-reminder'
 const screens = [
   { to: '/planta', label: 'Planta', icon: WarehouseIcon },
   { to: '/produtos', label: 'Produtos', icon: BoxesIcon },
+  { to: '/pedidos', label: 'Pedidos', icon: PackageOpenIcon },
   { to: '/contagens', label: 'Contagens', icon: ClipboardCheckIcon },
   { to: '/historico', label: 'Histórico', icon: HistoryIcon },
   { to: '/configuracoes', label: 'Configurações', icon: SlidersHorizontalIcon },
@@ -23,7 +25,9 @@ const screens = [
 
 /** The menu is a sidebar on wide screens, and a bar at the bottom on phones and tablets. */
 export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
-  const shown = screens.filter(({ to }) => user.role === 'admin' || to === '/contagens')
+  const shown = screens.filter(
+    ({ to }) => user.role === 'admin' || to === '/pedidos' || to === '/contagens',
+  )
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <header className="bg-background flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-5">

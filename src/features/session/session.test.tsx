@@ -95,7 +95,7 @@ describe('without a session', () => {
     const { user, router } = renderApp()
     await signIn(user, 'joao')
     await user.click(await screen.findByRole('link', { name: /Contar localizações/ }))
-    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(1)
+    expect(within(screen.getByRole('navigation')).getAllByRole('link')).toHaveLength(2)
     expect(await screen.findByRole('button', { name: 'Concluir contagem' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancelar contagem' })).not.toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Contar a próxima/ })).toBeInTheDocument()
