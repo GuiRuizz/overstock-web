@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
 import { formatMetres } from '@/lib/metres'
 import { ColumnDialog } from './column-dialog'
 import type { Column } from './column-form'
+import { FloorEditor } from './floor-editor'
 import { FloorPlan } from './floor-plan'
+import { FloorSizeForm } from './floor-size-form'
 import { useLayout } from './layout'
 import { RemoveColumnDialog } from './remove-column-dialog'
 
@@ -15,8 +17,14 @@ export function LayoutPage() {
   const layout = useLayout()
   const [notice, setNotice] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
-  const columns = layout.data?.columns.toSorted((a, b) =>
-    a.code.localeCompare(b.code, 'pt-BR', { numeric: true }),
+  const [resizing, setResizing] = useState(false)
+  const floor = layout.data?.floor
+  const columns = useMemo(
+    () =>
+      layout.data?.columns.toSorted((a, b) =>
+        a.code.localeCompare(b.code, 'pt-BR', { numeric: true }),
+      ),
+    [layout.data],
   )
 
   function selectOnPlan(id: string) {
@@ -30,23 +38,45 @@ export function LayoutPage() {
       <title>Planta | Overstock</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Planta do armazém</h1>
-        <ColumnDialog trigger={<Button>Nova coluna</Button>} onSaved={setNotice} />
+        <ColumnDialog trigger={<Button variant={floor ? 'outline' : 'default'}>Nova coluna</Button>} onSaved={setNotice} />
       </div>
       <p role="status" className="min-h-6 font-medium">
         {layout.isPending ? 'Carregando a planta…' : notice}
       </p>
       <LoadError query={layout} />
-      {columns?.length === 0 && (
+      {layout.data && (!floor || resizing) && (
+        <FloorSizeForm
+          floor={floor ?? null}
+          onSaved={() => {
+            setResizing(false)
+            setNotice('Tamanho do armazém salvo.')
+          }}
+          onCancel={floor ? () => setResizing(false) : undefined}
+        />
+      )}
+      {columns && floor && (
+        <FloorEditor
+          floor={floor}
+          columns={columns}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onNotice={setNotice}
+          onResize={() => setResizing(true)}
+        />
+      )}
+      {columns?.length === 0 && !floor && (
         <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
       )}
       {columns && columns.length > 0 && (
-        <div className="grid items-start gap-6 xl:grid-cols-[2fr_3fr]">
-          <div className="grid gap-2">
-            <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
-            <p className="text-muted-foreground text-sm">
-              Vista de cima: X cresce para a direita e Y para cima.
-            </p>
-          </div>
+        <div className={floor ? '' : 'grid items-start gap-6 xl:grid-cols-[2fr_3fr]'}>
+          {!floor && (
+            <div className="grid gap-2">
+              <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
+              <p className="text-muted-foreground text-sm">
+                Vista de cima: X cresce para a direita e Y para cima.
+              </p>
+            </div>
+          )}
           <ColumnsTable
             columns={columns}
             selectedId={selectedId}

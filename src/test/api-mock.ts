@@ -62,8 +62,15 @@ export const columns = [
   column('A3', 4, 3, { xMm: -1250, yMm: 3007, rotationDeg: 0 }),
 ] as const
 
-export const layout = (items: readonly Schemas['Column'][]) =>
-  HttpResponse.json<Schemas['Layout']>({ warehouseId: admin.warehouse.id, columns: [...items] })
+export const layout = (
+  items: readonly Schemas['Column'][],
+  floor: Schemas['FloorSize'] | null = null,
+) =>
+  HttpResponse.json<Schemas['Layout']>({
+    warehouseId: admin.warehouse.id,
+    floor,
+    columns: [...items],
+  })
 
 export const settings: Schemas['StockSettings'] = {
   stockMode: 'volatile',

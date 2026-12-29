@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 2.0.0
+  version: 2.1.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -251,6 +251,29 @@ paths:
               schema: { $ref: '#/components/schemas/Layout' }
         '304': { description: 'The cached layout is current.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        default: { $ref: '#/components/responses/Problem' }
+  /layout/floor:
+    put:
+      tags: [Layout]
+      operationId: setFloorSize
+      summary: Set the size of the warehouse floor
+      description: |
+        Columns keep their position. A column outside the floor is accepted, and clients show it as such.
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FloorSize' }
+      responses:
+        '200':
+          description: Size saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FloorSize' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         default: { $ref: '#/components/responses/Problem' }
   /columns:
     post:
@@ -1480,12 +1503,24 @@ components:
 
     Layout:
       type: object
-      required: [warehouseId, columns]
+      required: [warehouseId, floor, columns]
       properties:
         warehouseId: { type: string, format: uuid }
+        floor:
+          oneOf:
+            - $ref: '#/components/schemas/FloorSize'
+            - type: 'null'
+          description: Null until an administrator enters it.
         columns:
           type: array
           items: { $ref: '#/components/schemas/Column' }
+    FloorSize:
+      type: object
+      description: The floor goes from 0 to `widthMm` along X, and from 0 to `depthMm` along Y.
+      required: [widthMm, depthMm]
+      properties:
+        widthMm: { type: integer, minimum: 1000, maximum: 1000000 }
+        depthMm: { type: integer, minimum: 1000, maximum: 1000000 }
     Column:
       type: object
       required: [id, code, xMm, yMm, widthMm, depthMm, heightMm, rotationDeg, levels, version]
