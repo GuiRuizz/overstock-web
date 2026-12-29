@@ -1,4 +1,5 @@
 import { LocationCode } from '@/components/location-code'
+import { useRoomOf } from '@/features/layout/room'
 import { Link } from '@tanstack/react-router'
 import { ClockAlertIcon, TriangleAlertIcon } from 'lucide-react'
 import { formatDateTime, useWarehouseTimeZone } from '@/features/settings/stock-settings'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 export function PlacementsTable({ placements, rows, onSaved }: Props) {
+  const roomOf = useRoomOf()
   const timeZone = useWarehouseTimeZone()
   return (
     <div className="panel overflow-x-auto">
@@ -42,7 +44,10 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
                     params={{ locationId: placement.location.id }}
                     className="text-primary underline underline-offset-4"
                   >
-                    <LocationCode code={placement.location.code} />
+                    <LocationCode
+                      code={placement.location.code}
+                      room={roomOf(placement.location.columnId)}
+                    />
                   </Link>
                 ) : (
                   <>

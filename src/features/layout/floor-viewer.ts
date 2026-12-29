@@ -328,7 +328,11 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
         // The quantity can be read even when another rack stands before it.
         label.material.depthTest = !inFront
         label.renderOrder = inFront ? 1 : 0
-        if (inFront) label.scale.multiplyScalar(1.6)
+        if (inFront) {
+          // The same size on the screen in a small room and in a large one.
+          label.material.sizeAttenuation = false
+          label.scale.multiplyScalar(0.055 / label.scale.y)
+        }
         labels.set(key, label)
         scene.add(label)
       }

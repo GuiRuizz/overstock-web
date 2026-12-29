@@ -109,6 +109,7 @@ test('creates a column in millimetres, and a retry keeps the idempotency key', a
   await user.click(screen.getByRole('button', { name: 'Criar coluna' }))
   expect(await screen.findByText('Coluna B7 criada.')).toBeInTheDocument()
   expect(sent[0]!.body).toEqual({
+    roomId: 'id-room',
     code: 'B7',
     xMm: -1005,
     yMm: 0,

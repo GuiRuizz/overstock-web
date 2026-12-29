@@ -9,6 +9,11 @@ const byCode: Record<string, string> = {
   version_conflict:
     'Estes dados foram alterados depois que você abriu esta janela. Feche e abra de novo para ver os dados atuais.',
   column_code_taken: 'Já existe uma coluna com este código. Escolha outro.',
+  room_name_taken: 'Já existe uma sala com este nome. Escolha outro.',
+  room_not_empty:
+    'Ainda há estantes nesta sala. Remova as estantes ou mude cada uma de sala em “Editar”.',
+  last_room: 'O armazém precisa ter pelo menos uma sala.',
+  room_removed: 'Esta sala foi removida. Escolha outra.',
   location_not_empty:
     'Há produtos guardados no que você quer remover. Leve-os para outro lugar e tente novamente.',
   location_in_use:

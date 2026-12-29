@@ -23,6 +23,7 @@ export function readColumn(form: HTMLFormElement): { values: ColumnValues; error
   const data = new FormData(form)
   const text = (name: string) => String(data.get(name)).trim()
   const values = { code: text('code').toUpperCase() } as ColumnValues
+  if (data.has('roomId')) values.roomId = text('roomId')
   const errors: ColumnErrors = {}
 
   if (!/^[A-Z0-9]{1,10}$/.test(values.code)) {

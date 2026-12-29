@@ -25,22 +25,26 @@ import { FloorPlan } from './floor-plan'
 import { usePlaceColumn, useReloadLayout } from './layout'
 import { toRack, type Rack } from './rack'
 import { RemoveColumnDialog } from './remove-column-dialog'
+import { formatFloor, type Room } from './room'
 import { useFloorViewer } from './use-floor-viewer'
 
 type Props = {
+  roomId: string
+  rooms: Room[]
   floor: Floor
   columns: Column[]
+  /** Of every room, because a code names a place in the whole warehouse. */
+  allColumns: Column[]
   selectedId?: string
   onSelect: (id: string | undefined) => void
   onNotice: (message: string) => void
-  onResize: () => void
 }
 
 const squareMetres = (mm2: number) =>
   (mm2 / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
 export function FloorEditor(props: Props) {
-  const { floor, columns, selectedId, onSelect, onNotice } = props
+  const { roomId, floor, columns, allColumns, selectedId, onSelect, onNotice } = props
   const dragged = useRef<Model>(null)
   const copied = useRef<Rack>(null)
   /** Where the mouse is over the drawing. */
@@ -87,7 +91,7 @@ export function FloorEditor(props: Props) {
     }
     const { xMm, yMm, widthMm, depthMm, rotationDeg } = spot
     create.mutate({
-      ...{ code: nextCode(columns), xMm, yMm, widthMm, depthMm, rotationDeg },
+      ...{ roomId, code: nextCode(allColumns), xMm, yMm, widthMm, depthMm, rotationDeg },
       ...{ heightMm, levelCount },
     })
   }
@@ -135,7 +139,7 @@ export function FloorEditor(props: Props) {
     const { widthMm, depthMm, heightMm, rotationDeg, levelCount } = dragged.current
     return snap(
       {
-        ...{ id: 'new', code: nextCode(columns), ...point },
+        ...{ id: 'new', roomId, code: nextCode(allColumns), ...point },
         ...{ widthMm, depthMm, heightMm, rotationDeg, levelCount },
       },
       floor,
@@ -150,7 +154,7 @@ export function FloorEditor(props: Props) {
   return (
     <section aria-label="Montagem do armazém" className="grid gap-4">
       <div className="grid gap-2">
-        <h2 className="font-semibold">Arraste uma estante para o armazém</h2>
+        <h2 className="font-semibold">Arraste uma estante para a sala</h2>
         <ul className="flex flex-wrap gap-3">
           {models.map(({ name, model }) => (
             <li key={name}>
@@ -273,6 +277,7 @@ export function FloorEditor(props: Props) {
                 </Button>
                 <ColumnDialog
                   key={selected.id}
+                  rooms={props.rooms}
                   column={columns.find((column) => column.id === selected.id)}
                   onSaved={onNotice}
                   trigger={<Button variant="outline">Mudar medidas</Button>}
@@ -292,7 +297,7 @@ export function FloorEditor(props: Props) {
 }
 
 function FloorSummary(props: Props & { model: Model; selected?: Rack }) {
-  const { floor, columns, model, selected, onResize } = props
+  const { floor, columns, model, selected } = props
   const { widthMm, depthMm, heightMm, rotationDeg, levelCount } = model
   const left = useMemo(
     () =>
@@ -304,14 +309,7 @@ function FloorSummary(props: Props & { model: Model; selected?: Rack }) {
   const levels = columns.reduce((sum, column) => sum + column.levels.length, 0)
   return (
     <div className="panel grid gap-3 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3>
-          {formatMetres(floor.widthMm)} × {formatMetres(floor.depthMm)} m
-        </h3>
-        <Button variant="ghost" className="px-2" onClick={onResize}>
-          Mudar tamanho
-        </Button>
-      </div>
+      <h3>{formatFloor(floor)}</h3>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
         <dt>Área do piso</dt>
         <dd>{squareMetres(area)} m²</dd>

@@ -1,4 +1,5 @@
 import { LocationCode } from '@/components/location-code'
+import { useRoomOf } from '@/features/layout/room'
 import { buttonVariants } from '@/components/ui/button'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -202,14 +203,15 @@ function ResultText({ result }: { result: Schemas['CountResult'] }) {
 
 /** While the count is open, any location can be counted, even again. */
 function LocationLink({ count, location }: { count: Count; location: Schemas['LocationRef'] }) {
-  if (!isOpen(count)) return <LocationCode code={location.code} />
+  const room = useRoomOf()(location.columnId)
+  if (!isOpen(count)) return <LocationCode code={location.code} room={room} />
   return (
     <Link
       to="/contagens/$countId/localizacoes/$locationId"
       params={{ countId: count.id, locationId: location.id }}
       className="text-primary hover:border-primary hover:bg-primary-soft inline-flex min-h-10 items-center rounded-lg border px-3"
     >
-      <LocationCode code={location.code} />
+      <LocationCode code={location.code} room={room} />
     </Link>
   )
 }

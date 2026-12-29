@@ -109,9 +109,16 @@ const usersRoute = createRoute({
   component: UsersPage,
 })
 
+// The router reads a value such as 123 in the address as a number.
+const text = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) || undefined : undefined
+const day = (value: unknown) =>
+  typeof value === 'string' && isDay(value) ? value : undefined
+
 const layoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/planta',
+  validateSearch: ({ sala }): { sala?: string } => ({ sala: text(sala) }),
   component: LayoutPage,
 })
 
@@ -120,12 +127,6 @@ const settingsRoute = createRoute({
   path: '/configuracoes',
   component: SettingsPage,
 })
-
-// The router reads a value such as 123 in the address as a number.
-const text = (value: unknown) =>
-  typeof value === 'string' || typeof value === 'number' ? String(value) || undefined : undefined
-const day = (value: unknown) =>
-  typeof value === 'string' && isDay(value) ? value : undefined
 
 const skusRoute = createRoute({
   getParentRoute: () => rootRoute,

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { components } from '@/api/schema'
-import { at, columns, layout, problem, server } from '@/test/api-mock'
+import { at, columns, layout, problem, room, server } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 import type { Handlers as Viewer } from './floor-viewer'
 import type { Rack } from './rack'
@@ -57,25 +57,27 @@ async function openEditor() {
   return page
 }
 
-test('asks for the size of the warehouse first', async () => {
+test('asks for the size of the first room', async () => {
   let size: object | null = null
   server.use(
     http.get(at('/layout'), () => layout([], size as typeof floor | null)),
-    http.put(at('/layout/floor'), async ({ request }) => {
-      size = (await request.json()) as object
-      return HttpResponse.json(size)
+    http.patch(at('/rooms/{roomId}'), async ({ request }) => {
+      const body = (await request.json()) as { version: number; floor: typeof floor }
+      expect(body.version).toBe(room.version)
+      size = body.floor
+      return HttpResponse.json({ ...room, floor: size })
     }),
   )
   const { user } = renderApp('/planta')
-  await user.type(await screen.findByLabelText('Largura do armazém (m)'), '0,5')
-  await user.click(screen.getByRole('button', { name: 'Montar o armazém' }))
-  expect(screen.getByLabelText('Largura do armazém (m)')).toHaveFocus()
+  await user.type(await screen.findByLabelText('Largura da sala (m)'), '0,5')
+  await user.click(screen.getByRole('button', { name: 'Montar a sala' }))
+  expect(screen.getByLabelText('Largura da sala (m)')).toHaveFocus()
   expect(size).toBeNull()
 
-  await user.clear(screen.getByLabelText('Largura do armazém (m)'))
-  await user.type(screen.getByLabelText('Largura do armazém (m)'), '20')
-  await user.type(screen.getByLabelText('Comprimento do armazém (m)'), '12,5')
-  await user.click(screen.getByRole('button', { name: 'Montar o armazém' }))
+  await user.clear(screen.getByLabelText('Largura da sala (m)'))
+  await user.type(screen.getByLabelText('Largura da sala (m)'), '20')
+  await user.type(screen.getByLabelText('Comprimento da sala (m)'), '12,5')
+  await user.click(screen.getByRole('button', { name: 'Montar a sala' }))
   expect(await screen.findByText('250 m²')).toBeInTheDocument()
   expect(size).toEqual({ widthMm: 20_000, depthMm: 12_500 })
 })
@@ -86,6 +88,7 @@ test('a click adds a rack at the first free spot, with the next code', async () 
   expect(await screen.findByText('Coluna A02 criada.')).toBeInTheDocument()
   expect(created).toEqual([
     {
+      roomId: 'id-room',
       code: 'A02',
       ...{ xMm: 3750, yMm: 300, widthMm: 1500, depthMm: 600, heightMm: 2000 },
       ...{ rotationDeg: 0, levelCount: 4 },

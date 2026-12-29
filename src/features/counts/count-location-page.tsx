@@ -20,6 +20,7 @@ import {
   type QuantityErrors,
 } from '@/features/stock/quantity'
 import { QuantityFields } from '@/features/stock/quantity-fields'
+import { useRoomOf } from '@/features/layout/room'
 import { useLocationContents, useRefreshStock } from '@/features/stock/stock'
 import { CountProgress } from './count-progress'
 import { isOpen, useCount, useCountCache, useCountLocations, type Count } from './counts'
@@ -37,6 +38,7 @@ export function CountLocationPage() {
   const count = useCount(countId)
   const contents = useLocationContents(locationId)
   const [notice, setNotice] = useState('')
+  const room = useRoomOf()(contents.data?.location.columnId ?? '')
   const title = contents.data ? `Contar ${contents.data.location.code}` : 'Contar localização'
 
   return (
@@ -46,6 +48,7 @@ export function CountLocationPage() {
         Voltar para a contagem
       </Link>
       <h1>{title}</h1>
+      {room && <p className="-mt-3 text-lg">{room}</p>}
       <p role="status" className="-my-2 min-h-6 font-medium">
         {count.isPending || contents.isPending ? 'Carregando a localização…' : notice}
       </p>

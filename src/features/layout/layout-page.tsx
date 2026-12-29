@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { Fragment, useMemo, useState } from 'react'
 import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
@@ -10,21 +10,30 @@ import { FloorPlan } from './floor-plan'
 import { FloorSizeForm } from './floor-size-form'
 import { useLayout } from './layout'
 import { RemoveColumnDialog } from './remove-column-dialog'
+import { RemoveRoomDialog } from './remove-room-dialog'
+import type { Room } from './room'
+import { RoomDialog } from './room-dialog'
+import { RoomPicker } from './room-picker'
 
+const route = getRouteApi('/planta')
 const selectButtonId = (id: string) => `column-${id}`
 
 export function LayoutPage() {
   const layout = useLayout()
+  const { sala } = route.useSearch()
+  const navigate = route.useNavigate()
   const [notice, setNotice] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
-  const [resizing, setResizing] = useState(false)
-  const floor = layout.data?.floor
+  const rooms = layout.data?.rooms
+  // The address can name a room that was removed.
+  const room = rooms?.find(({ id }) => id === sala) ?? rooms?.[0]
+  const floor = room?.floor
   const columns = useMemo(
     () =>
-      layout.data?.columns.toSorted((a, b) =>
-        a.code.localeCompare(b.code, 'pt-BR', { numeric: true }),
-      ),
-    [layout.data],
+      layout.data?.columns
+        .filter((column) => column.roomId === room?.id)
+        .toSorted((a, b) => a.code.localeCompare(b.code, 'pt-BR', { numeric: true })),
+    [layout.data, room?.id],
   )
 
   function selectOnPlan(id: string) {
@@ -36,71 +45,108 @@ export function LayoutPage() {
   return (
     <div className="grid gap-5">
       <title>Planta | Overstock</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1>Planta do armazém</h1>
-        <ColumnDialog trigger={<Button variant={floor ? 'outline' : 'default'}>Nova coluna</Button>} onSaved={setNotice} />
-      </div>
+      <h1>Planta do armazém</h1>
       <p role="status" className="-my-2 min-h-6 font-medium">
         {layout.isPending ? 'Carregando a planta…' : notice}
       </p>
       <LoadError query={layout} />
-      {layout.data && (!floor || resizing) && (
-        <FloorSizeForm
-          floor={floor ?? null}
-          onSaved={() => {
-            setResizing(false)
-            setNotice('Tamanho do armazém salvo.')
-          }}
-          onCancel={floor ? () => setResizing(false) : undefined}
-        />
-      )}
-      {columns && floor && (
-        <FloorEditor
-          floor={floor}
-          columns={columns}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onNotice={setNotice}
-          onResize={() => setResizing(true)}
-        />
-      )}
-      {columns?.length === 0 && !floor && (
-        <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
-      )}
-      {columns && columns.length > 0 && (
-        <div className={floor ? 'min-w-0' : 'grid min-w-0 items-start gap-6 xl:grid-cols-[2fr_3fr]'}>
-          {!floor && (
-            <div className="grid gap-2">
-              <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
-              <p className="text-muted-foreground text-sm">
-                Vista de cima: X cresce para a direita e Y para cima.
-              </p>
+      {layout.data && rooms && room && columns && (
+        <>
+          <RoomPicker
+            rooms={rooms}
+            columns={layout.data.columns}
+            selectedId={room.id}
+            onChoose={() => setNotice('')}
+            onCreated={(created) => {
+              setNotice(`Sala “${created.name}” criada. Agora coloque as estantes.`)
+              void navigate({ search: { sala: created.id } })
+            }}
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="min-w-0 text-2xl break-words">{room.name}</h2>
+            <div className="flex flex-wrap gap-3">
+              {rooms.length > 1 && (
+                <RemoveRoomDialog
+                  key={`remove-${room.id}`}
+                  room={room}
+                  onRemoved={() => {
+                    setNotice(`Sala “${room.name}” removida.`)
+                    void navigate({ search: {} })
+                  }}
+                />
+              )}
+              {floor && (
+                <RoomDialog
+                  key={room.id}
+                  room={room}
+                  racks={columns}
+                  onSaved={(saved) => setNotice(`Sala “${saved.name}” salva.`)}
+                  trigger={<Button variant="outline">Editar sala</Button>}
+                />
+              )}
+              <ColumnDialog
+                rooms={rooms}
+                roomId={room.id}
+                trigger={<Button variant={floor ? 'outline' : 'default'}>Nova coluna</Button>}
+                onSaved={setNotice}
+              />
+            </div>
+          </div>
+          {floor ? (
+            <FloorEditor
+              roomId={room.id}
+              rooms={rooms}
+              floor={floor}
+              columns={columns}
+              allColumns={layout.data.columns}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onNotice={setNotice}
+            />
+          ) : (
+            <FloorSizeForm key={room.id} room={room} onSaved={() => setNotice('Tamanho da sala salvo.')} />
+          )}
+          {columns.length === 0 && !floor && (
+            <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
+          )}
+          {columns.length > 0 && (
+            <div className={floor ? 'min-w-0' : 'grid min-w-0 items-start gap-6 xl:grid-cols-[2fr_3fr]'}>
+              {!floor && (
+                <div className="grid gap-2">
+                  <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
+                  <p className="text-muted-foreground text-sm">
+                    Vista de cima: X cresce para a direita e Y para cima.
+                  </p>
+                </div>
+              )}
+              <ColumnsTable
+                rooms={rooms}
+                columns={columns}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onChanged={setNotice}
+              />
             </div>
           )}
-          <ColumnsTable
-            columns={columns}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onChanged={setNotice}
-          />
-        </div>
+        </>
       )}
     </div>
   )
 }
 
 type TableProps = {
+  rooms: Room[]
   columns: Column[]
   selectedId?: string
   onSelect: (id: string) => void
   onChanged: (message: string) => void
 }
 
-function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) {
+function ColumnsTable({ rooms, columns, selectedId, onSelect, onChanged }: TableProps) {
   return (
     <div className="panel scroll-pt-20 overflow-auto xl:max-h-[70vh]">
       <table className="w-full text-left">
-        <caption className="sr-only">Colunas do armazém, com medidas em metros</caption>
+        <caption className="sr-only">Colunas da sala, com medidas em metros</caption>
         <thead className="text-muted-foreground bg-background sticky top-0 shadow-[0_1px_var(--color-input)]">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">Coluna</th>
@@ -141,6 +187,7 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
                   <td className="text-right whitespace-nowrap">
                     <ColumnDialog
                       column={column}
+                      rooms={rooms}
                       onSaved={onChanged}
                       trigger={
                         <Button

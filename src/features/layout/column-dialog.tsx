@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { useId, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { api, ApiError, isGone, request } from '@/api/client'
 import { errorMessage, refusedFields } from '@/api/error-message'
 import { useAttemptKey } from '@/api/use-attempt-key'
@@ -15,17 +15,19 @@ import {
   type ColumnValues,
 } from './column-form'
 import { useRefreshLayout } from './layout'
+import type { Room } from './room'
 
-type Props = { column?: Column; trigger: ReactElement; onSaved: (message: string) => void }
+type Props = { column?: Column; rooms: Room[]; roomId?: string; trigger: ReactElement; onSaved: (message: string) => void }
 
-/** Creates a column, or edits the given one. */
-export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
+/** Creates a column in the given room, or edits the given column. */
+export function ColumnDialog({ column: current, rooms, roomId, trigger, onSaved }: Props) {
   // The column as it was when the dialog opened: a refresh must not change its version.
   const [opened, setOpened] = useState<{ column?: Column } | null>(null)
   const column = opened?.column
   const [errors, setErrors] = useState<ColumnErrors>({})
   const attempt = useAttemptKey()
   const rowGone = useRef(false)
+  const roomFieldId = useId()
   const refreshLayout = useRefreshLayout()
 
   const save = useMutation({
@@ -114,6 +116,26 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
         hint="Por exemplo, A03. Os níveis recebem os códigos A03-1, A03-2 e assim por diante."
         error={errors.code}
       />
+      {!column && <input type="hidden" name="roomId" value={roomId} />}
+      {column && rooms.length > 1 && (
+        <div className="grid gap-1.5">
+          <label htmlFor={roomFieldId} className="font-medium">
+            Sala
+          </label>
+          <select
+            id={roomFieldId}
+            name="roomId"
+            defaultValue={column.roomId}
+            className="border-input bg-background min-h-10 rounded-lg border px-3 py-2"
+          >
+            {rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="grid items-start gap-5 sm:grid-cols-2">
         <Field label="Posição X (m)" {...metres('xMm')} />
         <Field label="Posição Y (m)" {...metres('yMm')} />
