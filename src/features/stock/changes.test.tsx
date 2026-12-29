@@ -102,7 +102,9 @@ describe('placing', () => {
     )
     const { user } = await openPlace()
     await user.type(screen.getByLabelText('Localização'), 'A3-2')
-    expect(screen.getByText(/Pode ficar em branco/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Quantidade' })).toHaveAccessibleDescription(
+      /Pode ficar em branco/,
+    )
     await press(user, 'Registrar')
     expect(await screen.findByText('SKU001 em A3-2: quantidade desconhecida.')).toBeInTheDocument()
     expect(sent[0]!.body).toEqual({ skuId: sku.id, locationId: 'id-A3-2' })

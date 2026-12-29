@@ -31,7 +31,7 @@ const byCode: Record<string, string> = {
     'Não há essa quantidade registrada no lugar de origem. Confira as caixas de cada tamanho e as unidades avulsas.',
   stock_reserved:
     'Há unidades reservadas para pedidos. Mova uma quantidade menor ou espere a conclusão dos pedidos.',
-  not_connected: 'Nenhuma conta do Lexos está conectada.',
+  not_connected: 'Nenhuma conta do ERP está conectada.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',
 }

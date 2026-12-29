@@ -241,7 +241,7 @@ function NotFound({ skus }: { skus: Schemas['Sku'][] }) {
               </th>
               <td className="break-words">{sku.name}</td>
               <td className="whitespace-nowrap">
-                {sku.lexosUnits !== null && formatUnits(sku.lexosUnits)}
+                {sku.erpUnits !== null && formatUnits(sku.erpUnits)}
               </td>
             </tr>
           ))}

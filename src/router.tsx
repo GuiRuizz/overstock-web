@@ -18,6 +18,7 @@ import { SignOutButton } from './features/session/sign-out-button'
 import { SettingsPage } from './features/settings/settings-page'
 import { CountPage } from './features/counts/count-page'
 import { CountsPage } from './features/counts/counts-page'
+import { isDay } from './features/settings/stock-settings'
 import { HistoryPage, type HistorySearch } from './features/stock/history-page'
 import { LocationPage } from './features/stock/location-page'
 import { SkuPage } from './features/stock/sku-page'
@@ -132,9 +133,7 @@ const settingsRoute = createRoute({
 const text = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) || undefined : undefined
 const day = (value: unknown) =>
-  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value))
-    ? value
-    : undefined
+  typeof value === 'string' && isDay(value) ? value : undefined
 
 const skusRoute = createRoute({
   getParentRoute: () => rootRoute,

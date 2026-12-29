@@ -78,12 +78,26 @@ test('filters by days of the warehouse, place and person', async () => {
       to: '2027-01-11T03:00:00.000Z',
     }),
   )
-  expect(await screen.findByDisplayValue('A3-2')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Filtrar' })).toHaveFocus()
+  expect(screen.getByLabelText('Localização')).toHaveValue('A3-2')
   expect(screen.getByLabelText('Quem')).toHaveValue(users[1]!.id)
 
   await user.click(screen.getByRole('link', { name: 'Limpar filtros' }))
   await waitFor(() => expect(screen.getByLabelText('De')).toHaveValue(''))
+  expect(screen.getByLabelText('Localização')).toHaveValue('')
+  expect(screen.getByRole('button', { name: 'Filtrar' })).toHaveFocus()
   expect(screen.queryByText(/Só o produto/)).not.toBeInTheDocument()
+})
+
+test('a year typed with two digits is refused, also in the address', async () => {
+  const queries = recordQueries([])
+  const { user } = renderApp('/historico?from=0027-01-10&to=0027-01-10')
+  await screen.findByText('Nenhuma alteração de estoque ainda.')
+  await user.type(screen.getByLabelText('De'), '0027-01-10')
+  await user.click(screen.getByRole('button', { name: 'Filtrar' }))
+  expect(screen.getByLabelText('De')).toHaveAccessibleDescription(/ano de 2000 a 2999/)
+  expect(screen.getByLabelText('De')).toHaveFocus()
+  expect(queries).toEqual([{}])
 })
 
 test('refuses filters that make no sense', async () => {
