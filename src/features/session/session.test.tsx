@@ -23,7 +23,7 @@ describe('without a session', () => {
         return signedIn(admin)
       }),
     )
-    const { user } = renderApp()
+    const { user, client } = renderApp()
     await screen.findByLabelText('Usuário')
     expect(document.title).toBe('Entrar | Overstock')
     await signIn(user)
@@ -34,6 +34,8 @@ describe('without a session', () => {
     expect(body).toEqual({ username: 'ana', password: 'uma senha longa', client: 'web' })
     expect(localStorage).toHaveLength(0)
     expect(sessionStorage).toHaveLength(0)
+    // The cache would keep the password.
+    await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0))
   })
 
   test('asks for both fields before calling the API', async () => {
@@ -124,6 +126,14 @@ test('says that the user is still signed in when sign-out fails', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Sua sessão continua aberta.')
 })
 
+test('counts as signed out when the session had already ended', async () => {
+  server.use(http.post(at('/auth/logout'), () => problem(401, 'unauthenticated')))
+  const { user } = renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Sair' }))
+  expect(await screen.findByRole('heading', { name: 'Entrar no Overstock' })).toBeInTheDocument()
+  expect(screen.queryByText(/Sua sessão terminou/)).not.toBeInTheDocument()
+})
+
 test('drops the loaded data when another tab signed in as someone else', async () => {
   const { client } = renderApp()
   await screen.findByRole('button', { name: 'Editar João Lima' })
@@ -170,6 +180,8 @@ test('a user who signs in next does not see data loaded by the previous one', as
   const { user, client } = renderApp()
   await screen.findByText(users[1]!.displayName)
   await user.click(screen.getByRole('button', { name: 'Sair' }))
+  await screen.findByRole('heading', { name: 'Entrar no Overstock' })
+  expect(client.getQueryData(['users'])).toBeUndefined()
   server.use(http.get(at('/users'), () => new Promise<never>(() => {})))
   await signIn(user)
   expect(await screen.findByText('Carregando usuários…')).toBeInTheDocument()

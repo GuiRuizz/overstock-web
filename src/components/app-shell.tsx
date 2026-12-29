@@ -2,6 +2,12 @@ import { Link, Outlet } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { SignOutButton } from '@/features/session/sign-out-button'
 
+const screens = [
+  { to: '/planta', label: 'Planta' },
+  { to: '/configuracoes', label: 'Configurações' },
+  { to: '/usuarios', label: 'Usuários' },
+] as const
+
 export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
   return (
     <>
@@ -14,13 +20,16 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
         </a>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
           <p className="text-xl font-semibold">Overstock</p>
-          <nav aria-label="Principal" className="flex-1">
-            <Link
-              to="/usuarios"
-              className="inline-block border-b-4 border-transparent px-1 py-2 font-medium aria-[current=page]:border-beam"
-            >
-              Usuários
-            </Link>
+          <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-x-5">
+            {screens.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                className="inline-block border-b-4 border-transparent px-1 py-2 font-medium aria-[current=page]:border-beam"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
           <p className="text-right text-sm">
             <span className="block font-medium">{user.displayName}</span>

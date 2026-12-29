@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test } from 'vitest'
 import { at, problem, server, userPage, users } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 
@@ -39,11 +39,17 @@ test('loads the next page with the cursor', async () => {
     ),
   )
   const { user } = renderApp()
+  const focused: (string | null)[] = []
+  const record = (event: FocusEvent) => focused.push((event.target as HTMLElement).textContent)
+  document.addEventListener('focusin', record)
+  onTestFinished(() => document.removeEventListener('focusin', record))
   await user.click(await screen.findByRole('button', { name: 'Carregar mais usuários' }))
   expect(await row(/Bia Reis/)).toBeInTheDocument()
   expect(await row(/João Lima/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Carregar mais usuários' })).not.toBeInTheDocument()
   expect(screen.getByText('Fim da lista.')).toHaveFocus()
+  // The text must be there when the focus arrives, or a screen reader announces nothing.
+  expect(focused.at(-1)).toBe('Fim da lista.')
 })
 
 test.each([
@@ -79,7 +85,7 @@ test('creates a user, and a retry after a lost answer keeps the idempotency key'
       return HttpResponse.json({ ...joao, displayName: 'Rui Alves' }, { status: 201 })
     }),
   )
-  const { user } = renderApp()
+  const { user, client } = renderApp()
   await fillNewUser(user)
   await submitNew(user)
   expect(await screen.findByRole('alert')).toHaveTextContent(/Não foi possível falar com o servidor/)
@@ -103,6 +109,8 @@ test('creates a user, and a retry after a lost answer keeps the idempotency key'
     role: 'admin',
     password: 'senha-do-rui',
   })
+  // The cache would keep the password.
+  await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0))
 })
 
 test('points to the username when it is taken', async () => {

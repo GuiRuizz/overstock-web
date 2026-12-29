@@ -1,9 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import { api, ApiError, request } from '@/api/client'
-import { errorMessage } from '@/api/error-message'
+import { errorMessage, refusedFields } from '@/api/error-message'
+import { useAttemptKey } from '@/api/use-attempt-key'
 import { ErrorAlert } from '@/components/error-alert'
 import { Field } from '@/components/field'
+import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -34,17 +36,8 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
   const user = opened?.user
   const [errors, setErrors] = useState<FieldErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
-  const attempt = useRef<{ key: string; body: string } | null>(null)
+  const attempt = useAttemptKey()
   const refreshUsers = useRefreshUsers()
-
-  function create(body: UserValues) {
-    const text = JSON.stringify(body)
-    // The same submission keeps its key, so a retry after a lost answer does not create two users.
-    if (attempt.current?.body !== text) attempt.current = { key: crypto.randomUUID(), body: text }
-    return request(
-      api.POST('/users', { params: { header: { 'Idempotency-Key': attempt.current.key } }, body }),
-    )
-  }
 
   const save = useMutation({
     gcTime: 0, // Do not keep the password in memory.
@@ -56,9 +49,14 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
               body: { version: user.version, ...changes(values, user) },
             }),
           )
-        : create(values),
+        : request(
+            api.POST('/users', {
+              params: { header: { 'Idempotency-Key': attempt.keyFor(values) } },
+              body: values,
+            }),
+          ),
     onSuccess: (saved) => {
-      attempt.current = null
+      attempt.reset()
       save.reset()
       setOpened(null)
       onSaved(
@@ -67,15 +65,10 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
     },
     onError: (error) => {
       const problem = error instanceof ApiError ? error.problem : undefined
-      if (problem?.code === 'idempotency_key_reused') attempt.current = null
-      if (problem?.code === 'username_taken') setErrors({ username: errorMessage(error) })
-      else {
-        setErrors(
-          Object.fromEntries(
-            problem?.errors?.map(({ field }) => [field, 'O servidor não aceitou este valor.']) ?? [],
-          ),
-        )
-      }
+      if (problem?.code === 'idempotency_key_reused') attempt.reset()
+      setErrors(
+        problem?.code === 'username_taken' ? { username: errorMessage(error) } : refusedFields(error),
+      )
     },
     onSettled: () => refreshUsers(user?.id),
   })
@@ -163,18 +156,12 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
 
 function Role({ value, user, hint }: { value: User['role']; user?: User; hint: string }) {
   return (
-    <label className="flex min-h-10 items-start gap-3 py-1.5">
-      <input
-        type="radio"
-        name="role"
-        value={value}
-        defaultChecked={value === (user?.role ?? 'staff')}
-        className="accent-primary mt-1 size-4"
-      />
-      <span>
-        {roleLabels[value]}
-        <span className="text-muted-foreground block text-sm">{hint}</span>
-      </span>
-    </label>
+    <RadioOption
+      name="role"
+      value={value}
+      defaultChecked={value === (user?.role ?? 'staff')}
+      label={roleLabels[value]!}
+      hint={hint}
+    />
   )
 }

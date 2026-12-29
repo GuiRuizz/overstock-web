@@ -1,5 +1,5 @@
 import { CircleCheckIcon, CircleOffIcon } from 'lucide-react'
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { errorMessage } from '@/api/error-message'
 import { ErrorAlert } from '@/components/error-alert'
 import { Button } from '@/components/ui/button'
@@ -14,14 +14,19 @@ export function UsersPage() {
   const [notice, setNotice] = useState('')
   const items = users.data?.pages.flatMap((page) => page.items)
   const listEnd = useRef<HTMLParagraphElement>(null)
+  const loadedMore = useRef(false)
 
-  async function loadMore({ currentTarget: button }: MouseEvent<HTMLButtonElement>) {
-    if (users.isFetching) return
-    const { hasNextPage } = await users.fetchNextPage()
-    // The button goes away with the last page, so its focus moves to the text that replaces it.
-    if (!hasNextPage && [button, document.body].includes(document.activeElement as HTMLElement)) {
+  useEffect(() => {
+    // The button went away with the last page, so its focus moves to the text that replaced it.
+    if (loadedMore.current && !users.hasNextPage && document.activeElement === document.body) {
       listEnd.current?.focus()
     }
+  }, [users.hasNextPage])
+
+  function loadMore() {
+    if (users.isFetching) return
+    loadedMore.current = true
+    void users.fetchNextPage()
   }
 
   return (

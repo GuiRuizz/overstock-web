@@ -11,9 +11,11 @@ import { errorMessage } from './api/error-message'
 import { AppShell } from './components/app-shell'
 import { ErrorAlert } from './components/error-alert'
 import { Button } from './components/ui/button'
+import { LayoutPage } from './features/layout/layout-page'
 import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
 import { SignOutButton } from './features/session/sign-out-button'
+import { SettingsPage } from './features/settings/settings-page'
 import { UsersPage } from './features/users/users-page'
 
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
@@ -107,7 +109,19 @@ const usersRoute = createRoute({
   component: UsersPage,
 })
 
-const routeTree = rootRoute.addChildren([homeRoute, usersRoute])
+const layoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/planta',
+  component: LayoutPage,
+})
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/configuracoes',
+  component: SettingsPage,
+})
+
+const routeTree = rootRoute.addChildren([homeRoute, layoutRoute, settingsRoute, usersRoute])
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, history })
