@@ -30,7 +30,10 @@ export function CountsPage() {
           <StartCountDialog trigger={<Button>Iniciar contagem</Button>} />
         )}
       </div>
-      <p>A contagem de cada localização é feita no aplicativo.</p>
+      <p>
+        A contagem é o inventário do armazém: alguém passa por cada localização e informa o que
+        encontrou. O sistema corrige o que mudou de lugar.
+      </p>
       <LoadError query={settings} />
       {settings.data && !volatile && (
         <p>
@@ -61,7 +64,7 @@ export function CountsPage() {
             params={{ countId: open.id }}
             className="text-primary justify-self-start underline underline-offset-4"
           >
-            Ver o que falta, concluir ou cancelar
+            Contar localizações, concluir ou cancelar
           </Link>
         </section>
       )}

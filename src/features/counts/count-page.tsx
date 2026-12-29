@@ -82,9 +82,17 @@ function CountDetail({ count }: { count: Count }) {
           {count.endedAt &&
             ` ${count.status === 'cancelled' ? 'Cancelada' : 'Concluída'} em ${formatDateTime(count.endedAt, timeZone)}.`}
         </p>
-        {isOpen(count) && <p>A contagem de cada localização é feita no aplicativo.</p>}
       </div>
       <CountProgress count={count} />
+      {isOpen(count) && notVisited?.[0] && (
+        <Link
+          to="/contagens/$countId/localizacoes/$locationId"
+          params={{ countId: count.id, locationId: notVisited[0].location.id }}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 min-h-10 justify-self-start rounded-sm px-4 py-2 font-medium"
+        >
+          Contar a próxima: {notVisited[0].location.code}
+        </Link>
+      )}
       {count.status === 'completed' && <Result count={count} timeZone={timeZone} />}
 
       <h2 className="text-xl font-semibold">Localizações não visitadas</h2>
@@ -97,11 +105,13 @@ function CountDetail({ count }: { count: Count }) {
           className="bg-background flex flex-wrap gap-x-5 gap-y-2 rounded-sm border p-4"
         >
           {notVisited.map(({ location }) => (
-            <li key={location.id}>{location.code}</li>
+            <li key={location.id}>
+              <LocationCode count={count} location={location} />
+            </li>
           ))}
         </ul>
       )}
-      {visited && visited.length > 0 && <Visited locations={visited} timeZone={timeZone} />}
+      {visited && visited.length > 0 && <Visited count={count} locations={visited} timeZone={timeZone} />}
 
       {count.status !== 'cancelled' && (
         <>
@@ -186,9 +196,23 @@ function ResultText({ result }: { result: Schemas['CountResult'] }) {
   )
 }
 
-type VisitedProps = { locations: Schemas['CountLocation'][]; timeZone: string }
+/** While the count is open, any location can be counted, even again. */
+function LocationCode({ count, location }: { count: Count; location: Schemas['LocationRef'] }) {
+  if (!isOpen(count)) return location.code
+  return (
+    <Link
+      to="/contagens/$countId/localizacoes/$locationId"
+      params={{ countId: count.id, locationId: location.id }}
+      className={link}
+    >
+      {location.code}
+    </Link>
+  )
+}
 
-function Visited({ locations, timeZone }: VisitedProps) {
+type VisitedProps = { count: Count; locations: Schemas['CountLocation'][]; timeZone: string }
+
+function Visited({ count, locations, timeZone }: VisitedProps) {
   return (
     <details className="bg-background rounded-sm border p-4">
       <summary className="cursor-pointer font-medium">
@@ -207,7 +231,7 @@ function Visited({ locations, timeZone }: VisitedProps) {
           {locations.map(({ location, finishedAt, finishedBy }) => (
             <tr key={location.id} className="*:py-2 *:pr-3">
               <th scope="row" className="font-medium">
-                {location.code}
+                <LocationCode count={count} location={location} />
               </th>
               <td>{finishedAt && formatDateTime(finishedAt, timeZone)}</td>
               <td className="break-words">{finishedBy}</td>

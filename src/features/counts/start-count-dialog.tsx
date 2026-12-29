@@ -35,7 +35,7 @@ export function StartCountDialog({ trigger, full = false }: Props) {
       onOpenChange={(open) => form.changeOpen(open) && setWithQuantities(full)}
       trigger={trigger}
       title="Iniciar contagem"
-      description="A contagem passa por todas as localizações do armazém. Várias pessoas podem contar ao mesmo tempo, cada uma no aplicativo."
+      description="A contagem passa por todas as localizações do armazém. Várias pessoas podem contar ao mesmo tempo."
       submitLabel="Iniciar contagem"
       pending={form.save.isPending}
       onSubmit={(event) => {

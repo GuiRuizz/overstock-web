@@ -59,7 +59,7 @@ test('shows the late count, the open one and the past ones (AC-16)', async () =>
   expect(open).toHaveTextContent('1 de 2 localizações visitadas, 1 por visitar')
   expect(within(open).getByRole('progressbar')).toHaveAttribute('value', '1')
   expect(await screen.findByText('Contagem atrasada: venceu em 13/01/2027')).toBeInTheDocument()
-  expect(screen.getByText(/é feita no aplicativo/)).toBeInTheDocument()
+  expect(screen.getByText(/é o inventário do armazém/)).toBeInTheDocument()
   const [, first, second] = screen.getAllByRole('row')
   expect(first).toHaveTextContent('Completa, com quantidadesAna SouzaConcluída1 de 2')
   expect(second).toHaveTextContent('De rotinaAna SouzaCancelada')
