@@ -31,6 +31,22 @@ const byCode: Record<string, string> = {
     'Não há essa quantidade registrada no lugar de origem. Confira as caixas de cada tamanho e as unidades avulsas.',
   stock_reserved:
     'Há unidades reservadas para pedidos. Mova uma quantidade menor ou espere a conclusão dos pedidos.',
+  not_implemented:
+    'A separação de pedidos ainda funciona só no estoque volátil, e o armazém está no modo fixo.',
+  order_not_open: 'Este pedido já foi separado ou cancelado.',
+  order_being_picked: 'Outra pessoa já está separando este pedido.',
+  picker_busy: 'Você já está separando outro pedido. Conclua ou libere esse pedido antes.',
+  session_expired:
+    'A separação foi encerrada, porque o pedido foi liberado ou ficou 2 horas sem ações. Comece de novo: o que já foi separado continua registrado.',
+  not_session_owner: 'Outra pessoa está separando este pedido agora.',
+  order_cancelled: 'O pedido foi cancelado no ERP.',
+  order_completed: 'A separação deste pedido já foi concluída.',
+  units_exceed_line: 'O pedido não precisa de tantas unidades. Confira quanto ainda falta.',
+  units_exceed_return: 'Não há tantas unidades a devolver. Confira a quantidade atual.',
+  pick_already_undone: 'Esta retirada já foi desfeita ou devolvida.',
+  not_recorded_here: 'O produto já não está registrado neste lugar. Confira o lugar atual na lista.',
+  units_missing: 'Ainda faltam unidades neste pedido. Feche esta janela e confira a lista.',
+  returns_pending: 'Antes de concluir, devolva ao estoque as unidades separadas a mais.',
   not_connected: 'Nenhuma conta do ERP está conectada.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',

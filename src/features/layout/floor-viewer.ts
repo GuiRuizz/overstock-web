@@ -26,13 +26,17 @@ import {
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { Column } from './column-form'
 import { isOutside, overlaps, snap, type Floor } from './floor-math'
+import type { Marks, Rack } from './rack'
 
-/** What the viewer draws of a column. */
-export type Rack = Omit<Column, 'levels' | 'version'> & { levelCount: number }
-type View = { floor: Floor; racks: Rack[]; selectedId?: string }
-type Handlers = {
+export type View = {
+  floor: Floor
+  racks: Rack[]
+  selectedId?: string
+  /** Everything else is drawn in gray, so these stand out. */
+  marks?: Marks
+}
+export type Handlers = {
   onSelect: (id: string | undefined) => void
   onMove: (id: string, xMm: number, yMm: number) => void
 }
@@ -45,14 +49,16 @@ const colors = {
   board: new Color('#c9dcff'),
   selected: new Color('#ffb020'),
   problem: new Color('#c0261c'),
+  quiet: new Color('#c3cede'),
 }
 const up = new Vector3(0, 1, 0)
 
 /**
  * The warehouse in 3D, in metres. X of the layout is X here, and Y is -Z, so angles seen from above
- * keep their direction. Plain Three.js, so the app can use it too. Throws if there is no WebGL.
+ * keep their direction. Plain Three.js, so the app can use it too. Without handlers, racks cannot be
+ * selected or moved. Throws if there is no WebGL.
  */
-export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: Handlers) {
+export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
   const renderer = new WebGLRenderer({ antialias: true })
   const canvas = renderer.domElement
   canvas.className = 'block size-full touch-none'
@@ -81,10 +87,12 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
     | undefined
 
   // Before the camera controls, so that pressing a rack can turn them off first.
-  canvas.addEventListener('pointerdown', press)
-  canvas.addEventListener('pointermove', move)
-  canvas.addEventListener('pointerup', release)
-  canvas.addEventListener('pointercancel', cancel)
+  if (handlers) {
+    canvas.addEventListener('pointerdown', press)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerup', release)
+    canvas.addEventListener('pointercancel', cancel)
+  }
   window.addEventListener('keydown', cancelByKey)
   const controls = new OrbitControls(camera, canvas)
   controls.maxPolarAngle = Math.PI / 2 - 0.05
@@ -135,7 +143,7 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
       canvas.addEventListener(
         'pointerup',
         (end) => {
-          if (from.distanceTo(new Vector2(end.clientX, end.clientY)) < 4) onSelect(undefined)
+          if (from.distanceTo(new Vector2(end.clientX, end.clientY)) < 4) handlers?.onSelect(undefined)
         },
         { once: true },
       )
@@ -186,9 +194,11 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
   function release() {
     const ended = endDrag()
     if (!ended) return
-    onSelect(ended.rack.id)
+    handlers?.onSelect(ended.rack.id)
     const { rack, start } = ended
-    if (rack.xMm !== start.xMm || rack.yMm !== start.yMm) onMove(rack.id, rack.xMm, rack.yMm)
+    if (rack.xMm !== start.xMm || rack.yMm !== start.yMm) {
+      handlers?.onMove(rack.id, rack.xMm, rack.yMm)
+    }
   }
 
   function cancel() {
@@ -233,11 +243,11 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
 
   function drawRacks() {
     if (!view) return
-    const { floor, racks, selectedId } = view
+    const { floor, racks, selectedId, marks } = view
     shown = racks.map((rack) => (rack.id === drag?.rack.id ? drag.rack : rack))
     if (ghost) shown.push(ghost)
 
-    const count = shown.reduce((sum, rack) => sum + 4 + 3 * rack.levelCount, 0)
+    const count = shown.reduce((sum, rack) => sum + 4 + 3 * rack.levelCount + (marks?.get(rack.id)?.size ?? 0), 0)
     if (count > parts.instanceMatrix.count) {
       scene.remove(parts)
       parts.dispose()
@@ -264,8 +274,9 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
       const depth = rack.depthMm / 1000
       const height = rack.heightMm / 1000
       const problem =
-        isOutside(rack, floor) ||
-        shown.some((other) => other.id !== rack.id && overlaps(rack, other))
+        !marks &&
+        (isOutside(rack, floor) ||
+          shown.some((other) => other.id !== rack.id && overlaps(rack, other)))
       place.compose(
         new Vector3(rack.xMm / 1000, 0, -rack.yMm / 1000),
         new Quaternion().setFromAxisAngle(up, (rack.rotationDeg * Math.PI) / 180),
@@ -275,7 +286,7 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
         matrix.compose(new Vector3(x, y, z), still, new Vector3(w, h, d)).premultiply(place)
       const part = (color: Color, ...size: Parameters<typeof box>) => {
         parts.setMatrixAt(index, box(...size))
-        parts.setColorAt(index++, problem ? colors.problem : color)
+        parts.setColorAt(index++, problem ? colors.problem : marks && color !== colors.selected ? colors.quiet : color)
       }
 
       const post = Math.min(0.08, width / 4, depth / 4)
@@ -291,6 +302,11 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
         part(colors.beam, 0, y, z, width - 2 * post, beam, post)
         part(colors.beam, 0, y, -z, width - 2 * post, beam, post)
         part(colors.board, 0, y + beam / 4, 0, width - 2 * post, beam / 2, depth - 2 * post)
+        if (marks?.get(rack.id)?.has(level + 1)) {
+          // A full shelf, in the color that means "here".
+          const room = height / rack.levelCount - 2 * beam
+          part(colors.selected, 0, y + beam / 2 + room / 2, 0, width - 2 * post, room, depth)
+        }
       }
       targets.setMatrixAt(rackIndex, box(0, height / 2, 0, width, height, depth))
     })
@@ -303,16 +319,28 @@ export function createFloorViewer(container: HTMLElement, { onSelect, onMove }: 
 
   function drawLabels() {
     const kept = new Set<string>()
-    for (const rack of shown) {
-      const key = `${rack.id} ${rack.code}`
+    const show = (rack: Rack, text: string, height: number, inFront: boolean) => {
+      const key = `${rack.id} ${text}`
       kept.add(key)
       let label = labels.get(key)
       if (!label) {
-        label = createLabel(rack.code)
+        label = createLabel(text)
+        // The quantity can be read even when another rack stands before it.
+        label.material.depthTest = !inFront
+        label.renderOrder = inFront ? 1 : 0
+        if (inFront) label.scale.multiplyScalar(1.6)
         labels.set(key, label)
         scene.add(label)
       }
-      label.position.set(rack.xMm / 1000, rack.heightMm / 1000 + 0.35, -rack.yMm / 1000)
+      label.position.set(rack.xMm / 1000, height, -rack.yMm / 1000)
+    }
+    for (const rack of shown) {
+      const height = rack.heightMm / 1000
+      const marked = view?.marks?.get(rack.id)
+      if (!view?.marks) show(rack, rack.code, height + 0.35, false)
+      marked?.forEach((text, level) =>
+        show(rack, text, (height * (level - 0.5)) / rack.levelCount, true),
+      )
     }
     for (const [key, label] of labels) {
       if (kept.has(key)) continue

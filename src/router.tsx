@@ -20,6 +20,8 @@ import { SettingsPage } from './features/settings/settings-page'
 import { CountLocationPage } from './features/counts/count-location-page'
 import { CountPage } from './features/counts/count-page'
 import { CountsPage } from './features/counts/counts-page'
+import { OrderPage } from './features/orders/order-page'
+import { orderList, OrdersPage, type OrderSearch } from './features/orders/orders-page'
 import { isDay } from './features/settings/stock-settings'
 import { HistoryPage, type HistorySearch } from './features/stock/history-page'
 import { LocationPage } from './features/stock/location-page'
@@ -66,8 +68,8 @@ function Root() {
   }
   const { user, expired } = session.data
   if (!user) return <LoginScreen expired={expired} />
-  // Stock staff only count. The API refuses them everything else that is for administrators.
-  if (user.role !== 'admin' && !/^\/contagens(\/|$)/.test(pathname)) {
+  // Stock staff only pick and count. The API refuses them everything else that is for administrators.
+  if (user.role !== 'admin' && !/^\/(contagens|pedidos)(\/|$)/.test(pathname)) {
     return <Navigate to="/contagens" replace />
   }
   return <AppShell key={user.id} user={user} />
@@ -147,6 +149,22 @@ const locationRoute = createRoute({
   component: LocationPage,
 })
 
+const ordersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pedidos',
+  validateSearch: ({ list, number }): OrderSearch => ({
+    list: orderList(list),
+    number: text(number)?.slice(0, 100),
+  }),
+  component: OrdersPage,
+})
+
+const orderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pedidos/$orderId',
+  component: OrderPage,
+})
+
 const countsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/contagens',
@@ -184,6 +202,8 @@ const routeTree = rootRoute.addChildren([
   skusRoute,
   skuRoute,
   locationRoute,
+  ordersRoute,
+  orderRoute,
   countsRoute,
   countRoute,
   countLocationRoute,

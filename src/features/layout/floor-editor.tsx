@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, type DragEvent } from 'react'
 import { api, request } from '@/api/client'
 import { errorMessage } from '@/api/error-message'
 import { ErrorAlert } from '@/components/error-alert'
@@ -22,9 +22,10 @@ import {
   type Model,
 } from './floor-math'
 import { FloorPlan } from './floor-plan'
-import type { createFloorViewer, Rack } from './floor-viewer'
 import { usePlaceColumn, useReloadLayout } from './layout'
+import { toRack, type Rack } from './rack'
 import { RemoveColumnDialog } from './remove-column-dialog'
+import { useFloorViewer } from './use-floor-viewer'
 
 type Props = {
   floor: Floor
@@ -34,25 +35,30 @@ type Props = {
   onNotice: (message: string) => void
   onResize: () => void
 }
-type Viewer = ReturnType<typeof createFloorViewer>
 
-const toRack = ({ levels, ...column }: Column): Rack => ({ ...column, levelCount: levels.length })
 const squareMetres = (mm2: number) =>
   (mm2 / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
 export function FloorEditor(props: Props) {
   const { floor, columns, selectedId, onSelect, onNotice } = props
-  const container = useRef<HTMLDivElement>(null)
-  const viewer = useRef<Viewer>(null)
   const dragged = useRef<Model>(null)
   const copied = useRef<Rack>(null)
   /** Where the mouse is over the drawing. */
   const pointer = useRef<{ x: number; y: number }>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const reloadLayout = useReloadLayout()
   const place = usePlaceColumn()
   const racks = useMemo(() => columns.map(toRack), [columns])
   const selected = racks.find((rack) => rack.id === selectedId)
+  const { container, viewer, state } = useFloorViewer(
+    { floor, racks, selectedId },
+    {
+      onSelect,
+      onMove: (id, xMm, yMm) => {
+        const rack = racks.find((rack) => rack.id === id)
+        if (rack) move(rack, { xMm, yMm })
+      },
+    },
+  )
 
   const create = useMutation({
     mutationFn: async (body: ColumnValues) => {
@@ -122,39 +128,6 @@ export function FloorEditor(props: Props) {
     window.addEventListener('keydown', listener)
     return () => window.removeEventListener('keydown', listener)
   }, [])
-
-  const handleSelect = useEffectEvent(onSelect)
-  const handleMove = useEffectEvent((id: string, xMm: number, yMm: number) => {
-    const rack = racks.find((rack) => rack.id === id)
-    if (rack) move(rack, { xMm, yMm })
-  })
-  const draw = useEffectEvent(() => viewer.current?.update({ floor, racks, selectedId }))
-
-  useEffect(() => {
-    let left = false
-    // Loaded on demand: the other screens do not need Three.js.
-    import('./floor-viewer')
-      .then(({ createFloorViewer }) => {
-        if (left) return
-        viewer.current = createFloorViewer(container.current!, {
-          onSelect: (id) => handleSelect(id),
-          onMove: (id, xMm, yMm) => handleMove(id, xMm, yMm),
-        })
-        draw()
-        setState('ready')
-      })
-      .catch(() => {
-        if (!left) setState('failed')
-      })
-    return () => {
-      left = true
-      viewer.current?.dispose()
-      viewer.current = null
-    }
-  }, [])
-  useEffect(() => {
-    draw()
-  }, [floor, racks, selectedId])
 
   function rackUnder(event: DragEvent) {
     const point = viewer.current?.floorPoint(event.clientX, event.clientY)
