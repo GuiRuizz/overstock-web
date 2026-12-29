@@ -57,6 +57,16 @@ describe('products', () => {
     )
   })
 
+  test('a second barcode scan replaces the first', async () => {
+    const queries = recordSearches()
+    const { user } = renderApp('/produtos')
+    await screen.findByRole('link', { name: 'SKU001' })
+    await user.type(screen.getByLabelText('Nome, SKU ou código de barras'), '0789{Enter}')
+    await waitFor(() => expect(queries.at(-1)).toEqual({ q: '0789' }))
+    await user.keyboard('0790{Enter}')
+    await waitFor(() => expect(queries.at(-1)).toEqual({ q: '0790' }))
+  })
+
   test('keeps a barcode of digits from the address as text', async () => {
     const queries = recordSearches()
     renderApp('/produtos?q=7891234567895')
@@ -280,8 +290,28 @@ describe('Lexos', () => {
     expect(
       await screen.findByText('Sincronização concluída. Registros novos: 3. Alterados: 1.200.'),
     ).toBeInTheDocument()
-    expect(keys[1]).toBe(keys[0])
+    expect(keys[1]).not.toBe(keys[0])
     await waitFor(() => expect(queries.length).toBeGreaterThan(before))
+  })
+
+  test('loads the products again after a sync that nobody saw here', async () => {
+    const queries = recordSearches()
+    const { client } = renderApp('/produtos')
+    await screen.findByRole('link', { name: 'SKU001' })
+    await screen.findByText('Conectado ao Lexos')
+    const before = queries.length
+    connect({ lastSuccessfulSyncAt: '2027-01-10T05:00:00Z' })
+    await client.invalidateQueries({ queryKey: ['lexos'] })
+    await waitFor(() => expect(queries.length).toBeGreaterThan(before))
+  })
+
+  test('never shows the English message of an unknown error', async () => {
+    connect({
+      lastError: { occurredAt: '2027-01-10T15:00:00Z', code: 'new_code', message: 'Some text' },
+    })
+    renderApp('/produtos')
+    expect(await screen.findByText(/erro não identificado \(código new_code\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/Some text/)).not.toBeInTheDocument()
   })
 
   test('follows a sync that was already running until it fails', async () => {
@@ -289,6 +319,8 @@ describe('Lexos', () => {
     runIs({})
     renderApp('/produtos')
     expect(await screen.findByText('Sincronizando…')).toBeInTheDocument()
+    // As the API does once the run ends.
+    connect({ runningSyncId: null })
     expect(screen.getByRole('button', { name: 'Sincronizar agora' })).toHaveAttribute(
       'aria-disabled',
       'true',

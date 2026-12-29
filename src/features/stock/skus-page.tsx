@@ -1,6 +1,6 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { MapPinOffIcon } from 'lucide-react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { Field } from '@/components/field'
 import { LoadError } from '@/components/load-error'
 import { LoadMore } from '@/components/load-more'
@@ -16,6 +16,7 @@ export function SkusPage() {
   const filter = route.useSearch()
   const navigate = route.useNavigate()
   const skus = useSkus(filter)
+  const input = useRef<HTMLInputElement>(null)
   const items = skus.data?.pages.flatMap((page) => page.items)
   const hasFixed = useLocations().all?.some((location) => location.stockMode === 'fixed') ?? false
   const lists: { list: SkuFilter['list']; label: string }[] = [
@@ -24,9 +25,19 @@ export function SkusPage() {
   ]
   if (hasFixed) lists.push({ list: 'overplaced', label: 'Registrados a mais que no Lexos' })
 
-  function search(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    // Such as when the user goes back. The field stays in place, so it keeps the focus.
+    const text = filter.q ?? ''
+    if (input.current && input.current.value !== text) input.current.value = text
+  }, [filter.q])
+
+  function search(event: FormEvent) {
     event.preventDefault()
-    const q = String(new FormData(event.currentTarget).get('q')).trim()
+    if (!input.current) return
+    const q = input.current.value.trim()
+    input.current.value = q
+    // The next barcode scan replaces this one.
+    input.current.select()
     void navigate({ search: { ...filter, q: q || undefined } })
   }
 
@@ -38,10 +49,8 @@ export function SkusPage() {
       <form role="search" onSubmit={search} className="flex max-w-xl items-end gap-3">
         <div className="flex-1">
           <Field
-            // Shows the text of the address again when the user goes back.
-            key={filter.q}
+            ref={input}
             label="Nome, SKU ou código de barras"
-            name="q"
             type="search"
             autoComplete="off"
             maxLength={100}
