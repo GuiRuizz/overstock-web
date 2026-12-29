@@ -2,6 +2,7 @@ import { ApiError } from './client'
 
 const byCode: Record<string, string> = {
   validation_failed: 'Confira os dados informados.',
+  not_found: 'Este registro não existe mais. Atualize a página.',
   username_taken: 'Este nome de usuário já está em uso. Escolha outro.',
   last_admin:
     'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outra conta de administrador.',
@@ -24,7 +25,6 @@ const byCode: Record<string, string> = {
 
 const byStatus: Record<number, string> = {
   403: 'Sua conta não tem permissão para fazer isso.',
-  404: 'Este registro não existe mais. Atualize a página.',
 }
 
 export function errorMessage(error: unknown): string {

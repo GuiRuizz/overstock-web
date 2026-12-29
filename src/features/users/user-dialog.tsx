@@ -80,6 +80,7 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
   function changeOpen(open: boolean) {
     if (save.isPending) return
     save.reset()
+    attempt.reset()
     setErrors({})
     setOpened(open ? { user: current } : null)
   }

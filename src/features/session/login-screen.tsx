@@ -35,7 +35,7 @@ export function LoginScreen({ expired }: { expired: boolean }) {
 
   return (
     <div className="grid min-h-dvh md:grid-cols-[1fr_minmax(24rem,2fr)] lg:grid-cols-2">
-      <div className="bg-primary hidden overflow-hidden md:block">
+      <div className="bg-primary relative hidden overflow-hidden md:block">
         <RackDrawing />
       </div>
       <title>Entrar | Overstock</title>

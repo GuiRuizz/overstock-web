@@ -5,6 +5,9 @@ import type { components } from '@/api/schema'
 import { at, problem, server, settings } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 
+// Far behind the warehouse, so a date shown in the browser's time zone would be a day early.
+process.env.TZ = 'Pacific/Pago_Pago'
+
 type Settings = components['schemas']['StockSettings']
 const schedule = settings.schedule!
 const interval = 'Intervalo entre contagens (dias)'
@@ -34,6 +37,37 @@ async function open() {
   return { user, save: () => user.click(screen.getByRole('button', { name: 'Salvar configurações' })) }
 }
 
+test('these tests run in another time zone', () => {
+  expect(new Date().getTimezoneOffset()).toBe(660)
+})
+
+test('shows the day of the last count in the warehouse, not in UTC', async () => {
+  serve({ ...settings, schedule: { ...schedule, lastCompletedAt: '2027-01-11T01:30:00Z' } })
+  await open()
+  expect(screen.getByText(/Última contagem concluída em 10\/01\/2027/)).toBeInTheDocument()
+})
+
+test.each([
+  ['due_today', 'Hoje é dia de contagem.'],
+  ['overdue', 'A contagem está atrasada: venceu em 13/01/2027.'],
+] as const)('reminds of a count that is %s on every screen', async (status, text) => {
+  serve({ ...settings, schedule: { ...schedule, status } })
+  const { user } = renderApp('/usuarios')
+  const reminder = await screen.findByRole('complementary', { name: 'Lembrete de contagem' })
+  expect(reminder).toHaveTextContent(text)
+  await user.click(screen.getByRole('link', { name: 'Ver detalhes' }))
+  expect(await screen.findByRole('heading', { name: 'Configurações de estoque' })).toBeInTheDocument()
+})
+
+test.each([
+  ['upcoming', schedule],
+  ['not scheduled', null],
+])('gives no reminder when the count is %s', async (_, value) => {
+  serve({ ...settings, schedule: value })
+  await open()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+})
+
 test.each([
   ['upcoming', 'Próxima contagem: 13/01/2027'],
   ['due_today', 'A contagem vence hoje, 13/01/2027'],
@@ -42,7 +76,6 @@ test.each([
   serve({ ...settings, schedule: { ...schedule, status } })
   await open()
   expect(screen.getByText(text)).toBeInTheDocument()
-  // The day in the warehouse, not in UTC.
   expect(screen.getByText(/Última contagem concluída em 10\/01\/2027/)).toBeInTheDocument()
 })
 

@@ -40,7 +40,7 @@ export function FloorPlan({ columns, selectedId, onSelect }: Props) {
               height={column.depthMm}
               transform={`rotate(${-column.rotationDeg})`}
               vectorEffect="non-scaling-stroke"
-              strokeWidth={selected ? 4 : 1}
+              strokeWidth={selected ? 2 : 1}
               className={selected ? 'fill-beam stroke-foreground' : 'fill-muted stroke-primary'}
             />
             <text

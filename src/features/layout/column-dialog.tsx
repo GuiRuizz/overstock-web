@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
-import { api, ApiError, request } from '@/api/client'
+import { api, ApiError, isGone, request } from '@/api/client'
 import { errorMessage, refusedFields } from '@/api/error-message'
 import { useAttemptKey } from '@/api/use-attempt-key'
 import { Field } from '@/components/field'
@@ -35,6 +35,7 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
   const [errors, setErrors] = useState<ColumnErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
   const attempt = useAttemptKey()
+  const rowGone = useRef(false)
   const refreshLayout = useRefreshLayout()
 
   const save = useMutation({
@@ -60,8 +61,9 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
     onError: (error) => {
       const problem = error instanceof ApiError ? error.problem : undefined
       if (problem?.code === 'idempotency_key_reused') attempt.reset()
-      if (column && error instanceof ApiError && error.status === 404) {
+      if (column && isGone(error)) {
         // The refreshed list no longer has this row, so the dialog cannot stay to explain it.
+        rowGone.current = true
         setOpened(null)
         onSaved(`A coluna ${column.code} já foi removida. Suas alterações não foram salvas.`)
         return
@@ -80,6 +82,7 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
   function changeOpen(open: boolean) {
     if (save.isPending) return
     save.reset()
+    attempt.reset()
     setErrors({})
     setOpened(open ? { column: current } : null)
   }
@@ -105,7 +108,14 @@ export function ColumnDialog({ column: current, trigger, onSaved }: Props) {
   return (
     <Dialog open={opened !== null} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (!rowGone.current) return
+          // The button that opened the dialog goes away with its row.
+          event.preventDefault()
+          document.getElementById('content')?.focus()
+        }}
+      >
         <DialogTitle>{column ? `Editar coluna ${column.code}` : 'Nova coluna'}</DialogTitle>
         <DialogDescription>
           Medidas em metros. A posição é a do centro da coluna no piso.

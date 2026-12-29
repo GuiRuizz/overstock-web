@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { api, ApiError, request } from '@/api/client'
+import { api, isGone, request } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +30,7 @@ export function RemoveColumnDialog({ column: current, onRemoved }: Props) {
         }),
       ).catch((error: unknown) => {
         // Already gone, for example when the answer to an earlier try was lost.
-        if (!(error instanceof ApiError && error.status === 404)) throw error
+        if (!isGone(error)) throw error
       }),
     onSuccess: (_, { code }) => {
       removed.current = true

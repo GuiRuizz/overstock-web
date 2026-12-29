@@ -51,7 +51,7 @@ export function LayoutPage() {
         <p>Nenhuma coluna cadastrada. Use “Nova coluna” para começar a planta.</p>
       )}
       {columns && columns.length > 0 && (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="grid items-start gap-6 xl:grid-cols-[2fr_3fr]">
           <div className="grid gap-2">
             <FloorPlan columns={columns} selectedId={selectedId} onSelect={selectOnPlan} />
             <p className="text-muted-foreground text-sm">
@@ -82,11 +82,12 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
     <div className="bg-background overflow-auto rounded-sm border xl:max-h-[70vh]">
       <table className="w-full text-left">
         <caption className="sr-only">Colunas do armazém, com medidas em metros</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="text-muted-foreground bg-background sticky top-0 shadow-[0_1px_var(--color-input)]">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">Coluna</th>
             <th scope="col">Posição X; Y</th>
             <th scope="col">Larg. × prof. × alt.</th>
+            <th scope="col">Rotação</th>
             <th scope="col">Níveis</th>
             <th scope="col">
               <span className="sr-only">Ações</span>
@@ -104,7 +105,7 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
                     id={selectButtonId(column.id)}
                     aria-pressed={selected}
                     onClick={() => onSelect(column.id)}
-                    className="aria-pressed:border-beam text-primary min-h-10 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
+                    className="aria-pressed:border-beam text-primary min-h-10 scroll-mt-20 border-l-4 border-transparent px-2 font-semibold underline-offset-4 hover:underline"
                   >
                     {column.code}
                   </button>
@@ -115,6 +116,7 @@ function ColumnsTable({ columns, selectedId, onSelect, onChanged }: TableProps) 
                 <td className="whitespace-nowrap">
                   {[column.widthMm, column.depthMm, column.heightMm].map(formatMetres).join(' × ')}
                 </td>
+                <td>{column.rotationDeg}°</td>
                 <td>{column.levels.length}</td>
                 <td className="text-right whitespace-nowrap">
                   <ColumnDialog
