@@ -12,6 +12,7 @@ export function LoginScreen({ expired }: { expired: boolean }) {
   const queryClient = useQueryClient()
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({})
   const login = useMutation({
+    gcTime: 0, // Do not keep the password in memory.
     mutationFn: (body: { username: string; password: string }) =>
       request(api.POST('/auth/login', { body: { ...body, client: 'web' } })),
     onSuccess: ({ user }) => setSession(queryClient, { user, expired: false }),
@@ -37,6 +38,7 @@ export function LoginScreen({ expired }: { expired: boolean }) {
       <div className="bg-primary hidden overflow-hidden md:block">
         <RackDrawing />
       </div>
+      <title>Entrar | Overstock</title>
       <main className="bg-background flex items-center p-6 sm:p-12">
         <form noValidate onSubmit={submit} className="grid w-full max-w-sm gap-5">
           <div>

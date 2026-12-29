@@ -1,5 +1,5 @@
 import { CircleCheckIcon, CircleOffIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { errorMessage } from '@/api/error-message'
 import { ErrorAlert } from '@/components/error-alert'
 import { Button } from '@/components/ui/button'
@@ -13,9 +13,20 @@ export function UsersPage() {
   const users = useUsers()
   const [notice, setNotice] = useState('')
   const items = users.data?.pages.flatMap((page) => page.items)
+  const listEnd = useRef<HTMLParagraphElement>(null)
+
+  async function loadMore({ currentTarget: button }: MouseEvent<HTMLButtonElement>) {
+    if (users.isFetching) return
+    const { hasNextPage } = await users.fetchNextPage()
+    // The button goes away with the last page, so its focus moves to the text that replaces it.
+    if (!hasNextPage && [button, document.body].includes(document.activeElement as HTMLElement)) {
+      listEnd.current?.focus()
+    }
+  }
 
   return (
     <div className="grid gap-5">
+      <title>Usuários | Overstock</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Usuários</h1>
         <UserDialog trigger={<Button>Novo usuário</Button>} onSaved={setNotice} />
@@ -44,11 +55,14 @@ export function UsersPage() {
           variant="outline"
           className="justify-self-center"
           aria-disabled={users.isFetching}
-          onClick={() => !users.isFetching && users.fetchNextPage()}
+          onClick={loadMore}
         >
           {users.isFetchingNextPage ? 'Carregando…' : 'Carregar mais usuários'}
         </Button>
       )}
+      <p ref={listEnd} tabIndex={-1} className="text-muted-foreground text-center">
+        {users.data && users.data.pages.length > 1 && !users.hasNextPage && 'Fim da lista.'}
+      </p>
     </div>
   )
 }
@@ -99,7 +113,7 @@ function UsersTable({ users, onSaved }: { users: User[]; onSaved: (message: stri
                     </Button>
                   }
                 />
-                <StatusDialog user={user} onSaved={onSaved} />
+                <StatusDialog user={user} isOwn={user.id === ownId} onSaved={onSaved} />
               </td>
             </tr>
           ))}

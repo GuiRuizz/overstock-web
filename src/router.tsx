@@ -6,6 +6,7 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { errorMessage } from './api/error-message'
 import { AppShell } from './components/app-shell'
 import { ErrorAlert } from './components/error-alert'
@@ -18,9 +19,18 @@ import { UsersPage } from './features/users/users-page'
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
 function Root() {
   const session = useSession()
+  const wasSignedOut = useRef(false)
+  const signedOut = session.data && !session.data.user
+  useEffect(() => {
+    // The sign-in form is gone, and the focus with it.
+    if (wasSignedOut.current && signedOut === false) document.getElementById('content')?.focus()
+    wasSignedOut.current = signedOut === true
+  }, [signedOut])
+
   if (session.isPending) {
     return (
       <p role="status" className="p-6">
+        <title>Overstock</title>
         Carregando…
       </p>
     )
@@ -28,6 +38,7 @@ function Root() {
   if (!session.data) {
     return (
       <main className="mx-auto grid max-w-lg justify-items-start gap-4 p-6">
+        <title>Erro | Overstock</title>
         <h1 className="text-2xl font-semibold">Overstock</h1>
         <ErrorAlert>{errorMessage(session.error)}</ErrorAlert>
         <Button
@@ -43,7 +54,12 @@ function Root() {
   if (!user) return <LoginScreen expired={expired} />
   if (user.role !== 'admin') {
     return (
-      <main className="mx-auto grid max-w-lg justify-items-start gap-4 p-6">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="mx-auto grid max-w-lg justify-items-start gap-4 p-6 outline-none"
+      >
+        <title>Acesso só para administradores | Overstock</title>
         <h1 className="text-2xl font-semibold">Acesso só para administradores</h1>
         <p>
           Você entrou como {user.displayName}, uma conta sem acesso à administração. Para separar
@@ -54,13 +70,14 @@ function Root() {
       </main>
     )
   }
-  return <AppShell user={user} />
+  return <AppShell key={user.id} user={user} />
 }
 
 const rootRoute = createRootRoute({
   component: Root,
   notFoundComponent: () => (
     <>
+      <title>Página não encontrada | Overstock</title>
       <h1 className="text-2xl font-semibold">Página não encontrada</h1>
       <Link to="/usuarios" className="text-primary underline">
         Ir para Usuários
@@ -69,6 +86,7 @@ const rootRoute = createRootRoute({
   ),
   errorComponent: () => (
     <main className="grid justify-items-start gap-4 p-6">
+      <title>Erro | Overstock</title>
       <h1 className="text-2xl font-semibold">Esta página parou de funcionar</h1>
       <Button onClick={() => window.location.reload()}>Recarregar a página</Button>
     </main>

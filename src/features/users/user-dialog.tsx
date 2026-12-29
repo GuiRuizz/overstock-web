@@ -47,6 +47,7 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
   }
 
   const save = useMutation({
+    gcTime: 0, // Do not keep the password in memory.
     mutationFn: (values: UserValues) =>
       user
         ? request(
@@ -58,8 +59,11 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
         : create(values),
     onSuccess: (saved) => {
       attempt.current = null
+      save.reset()
       setOpened(null)
-      onSaved(user ? `Alterações de ${saved.displayName} salvas.` : `${saved.displayName} foi cadastrado.`)
+      onSaved(
+        user ? `Alterações de ${saved.displayName} salvas.` : `Conta de ${saved.displayName} criada.`,
+      )
     },
     onError: (error) => {
       const problem = error instanceof ApiError ? error.problem : undefined
