@@ -1,3 +1,4 @@
+import { LocationCode } from '@/components/location-code'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
@@ -63,9 +64,9 @@ export function HistoryPage() {
   return (
     <div className="grid gap-5">
       <title>Histórico de estoque | Overstock</title>
-      <h1 className="text-2xl font-semibold">Histórico de estoque</h1>
+      <h1>Histórico de estoque</h1>
       <Filters search={search} filtered={filtered} />
-      <p role="status" className="min-h-6">
+      <p role="status" className="-my-2 min-h-6">
         {movements.isPending && 'Carregando o histórico…'}
       </p>
       {items?.length === 0 && (
@@ -140,7 +141,7 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
       aria-label="Filtros"
       noValidate
       onSubmit={submit}
-      className="bg-background grid items-start gap-4 rounded-sm border p-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="panel grid items-start gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <Field
         label="De"
@@ -173,7 +174,7 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
           id="history-user"
           value={draft.userId}
           onChange={(event) => edit({ userId: event.target.value })}
-          className="border-input bg-background min-h-10 w-full rounded-sm border px-3 py-2"
+          className="border-input bg-background min-h-10 w-full rounded-lg border px-3 py-2"
         >
           <option value="">Todos</option>
           {search.userId && !users?.some(({ id }) => id === search.userId) && (
@@ -214,10 +215,10 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
 
 function MovementsTable({ movements, timeZone }: { movements: Movement[]; timeZone: string }) {
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Alterações de estoque, da mais nova para a mais antiga</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">Quando e quem</th>
             <th scope="col">Produto</th>
@@ -243,7 +244,9 @@ function MovementsTable({ movements, timeZone }: { movements: Movement[]; timeZo
                   {movement.skuCode}
                 </Link>
               </td>
-              <td className="whitespace-nowrap">{movement.locationCode}</td>
+              <td>
+                <LocationCode code={movement.locationCode} />
+              </td>
               <td className="break-words">
                 <span className="font-medium">{reasons[movement.reason] ?? 'Outra alteração'}</span>
                 {movement.units !== null && `, ${formatUnits(movement.units)}`}

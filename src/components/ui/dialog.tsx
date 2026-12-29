@@ -18,10 +18,10 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/60" />
       <DialogPrimitive.Content
         className={cn(
-          'bg-background fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[min(30rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-md p-6 shadow-xl',
+          'bg-background fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[min(30rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-2xl p-6 shadow-xl',
           className,
         )}
         onCloseAutoFocus={(event) => {
@@ -34,7 +34,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label="Fechar"
-          className="hover:bg-muted absolute top-4 right-4 grid size-10 place-items-center rounded-sm"
+          className="hover:bg-muted absolute top-4 right-4 grid size-10 place-items-center rounded-lg"
         >
           <XIcon aria-hidden className="size-5" />
         </DialogPrimitive.Close>
@@ -48,7 +48,7 @@ export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
 }
 
 export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('pr-12 text-xl font-semibold', className)} {...props} />
+  return <DialogPrimitive.Title className={cn('pr-12', className)} {...props} />
 }
 
 export function DialogDescription({

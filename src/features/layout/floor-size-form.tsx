@@ -49,10 +49,10 @@ export function FloorSizeForm({ floor, onSaved, onCancel }: Props) {
       noValidate
       onSubmit={submit}
       aria-labelledby="floor-size-title"
-      className="bg-background grid gap-4 rounded-sm border p-5"
+      className="panel grid gap-4 p-5"
     >
       <div>
-        <h2 id="floor-size-title" className="text-lg font-semibold">
+        <h2 id="floor-size-title">
           Qual é o tamanho do armazém?
         </h2>
         <p className="text-muted-foreground">

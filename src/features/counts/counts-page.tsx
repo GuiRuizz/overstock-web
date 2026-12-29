@@ -27,7 +27,7 @@ export function CountsPage() {
     <div className="grid gap-5">
       <title>Contagens | Overstock</title>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Contagens</h1>
+        <h1>Contagens</h1>
         {volatile && items && !open && (
           <StartCountDialog trigger={<Button>Iniciar contagem</Button>} />
         )}
@@ -58,9 +58,9 @@ export function CountsPage() {
       {open && (
         <section
           aria-labelledby="open-count"
-          className="bg-background grid gap-3 rounded-sm border p-4"
+          className="panel grid gap-3 p-4"
         >
-          <h2 id="open-count" className="text-xl font-semibold">
+          <h2 id="open-count">
             Contagem em andamento
           </h2>
           <p>
@@ -79,7 +79,7 @@ export function CountsPage() {
       )}
       {past && (
         <>
-          <h2 className="text-xl font-semibold">Contagens anteriores</h2>
+          <h2>Contagens anteriores</h2>
           {past.length === 0 ? (
             <p>Nenhuma contagem anterior.</p>
           ) : (
@@ -95,10 +95,10 @@ export function CountsPage() {
 
 function PastCounts({ counts, timeZone }: { counts: Count[]; timeZone: string }) {
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Contagens anteriores, da mais nova para a mais antiga</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">Início</th>
             <th scope="col">Tipo</th>

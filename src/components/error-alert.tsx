@@ -5,7 +5,7 @@ export function ErrorAlert({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="border-destructive text-destructive bg-background flex items-start gap-2 rounded-sm border p-3 font-medium"
+      className="border-destructive text-destructive bg-background flex items-start gap-2 rounded-lg border p-3 font-medium"
     >
       <CircleAlertIcon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div>{children}</div>

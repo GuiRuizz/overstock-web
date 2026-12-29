@@ -1,20 +1,15 @@
+import { StatusBadge } from '@/components/status-badge'
 import { BanIcon, CircleCheckIcon, ClipboardListIcon } from 'lucide-react'
 import type { Count } from './counts'
 
 const states = {
-  open: [ClipboardListIcon, 'Em andamento'],
-  completed: [CircleCheckIcon, 'Concluída'],
-  cancelled: [BanIcon, 'Cancelada'],
+  open: { icon: ClipboardListIcon, tone: 'info', label: 'Em andamento' },
+  completed: { icon: CircleCheckIcon, tone: 'success', label: 'Concluída' },
+  cancelled: { icon: BanIcon, tone: 'neutral', label: 'Cancelada' },
 } as const
 
 export function CountStatus({ count }: { count: Count }) {
-  const [Icon, label] = states[count.status]
-  return (
-    <span className="inline-flex items-center gap-1.5 font-medium">
-      <Icon aria-hidden className="size-4 shrink-0" />
-      {label}
-    </span>
-  )
+  return <StatusBadge {...states[count.status]} />
 }
 
 export function CountKind({ count }: { count: Count }) {
@@ -35,7 +30,7 @@ export function CountProgress({ count }: { count: Count }) {
           aria-labelledby="count-progress"
           value={visited}
           max={total}
-          className="accent-primary h-3 w-full"
+          className="[&::-moz-progress-bar]:bg-primary [&::-webkit-progress-value]:bg-primary bg-primary-soft [&::-webkit-progress-bar]:bg-primary-soft h-3 w-full appearance-none overflow-hidden rounded-full"
         />
       )}
     </div>

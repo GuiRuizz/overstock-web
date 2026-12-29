@@ -1,22 +1,34 @@
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-500.css';
-@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource-variable/figtree/wght.css';
 @import 'tailwindcss';
 
-/* Colors come from pallet racking: blue uprights, orange beams, a pale concrete floor. */
+/* Colors come from the logo: vivid blue, cobalt and night. Amber is only for selection and notices. */
 @theme {
-  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
   --color-background: #ffffff;
-  --color-foreground: #16212c;
-  --color-muted: #edf1f4;
-  --color-muted-foreground: #4c5b69;
-  --color-primary: #173a5e;
+  --color-foreground: #112035;
+  --color-muted: #f2f6fd;
+  --color-muted-foreground: #4f5f78;
+  --color-primary: #005bfc;
   --color-primary-foreground: #ffffff;
-  --color-destructive: #b3261e;
-  --color-border: #cdd5dc;
-  --color-input: #6f7e8b;
-  --color-ring: #1d6fd1;
-  --color-beam: #f28c28;
+  --color-primary-soft: #e3edff;
+  --color-cobalt: #0039ab;
+  --color-destructive: #c0261c;
+  --color-border: #d9e2f0;
+  --color-input: #75859e;
+  --color-ring: #005bfc;
+  --color-beam: #ffb020;
+  --color-notice: #fff1d3;
+  --color-success: #0f6b41;
+  --color-success-soft: #dcf5e8;
+}
+
+/* Relative, so hidden text for screen readers inside a scrolling table does not widen the page. */
+@utility panel {
+  @apply bg-background relative rounded-xl border;
+}
+
+@utility notice {
+  @apply bg-notice rounded-lg px-4 py-3;
 }
 
 @layer base {
@@ -25,19 +37,51 @@
   }
 
   body {
-    @apply bg-muted text-foreground text-base;
+    @apply bg-muted text-foreground text-base antialiased;
+  }
+
+  h1 {
+    @apply text-3xl font-extrabold tracking-tight text-balance;
+  }
+
+  h2 {
+    @apply text-xl font-bold tracking-tight;
+  }
+
+  h3 {
+    @apply text-lg font-bold;
+  }
+
+  table {
+    @apply tabular-nums;
+  }
+
+  thead {
+    @apply text-sm;
+  }
+
+  /* Still underlined, so a link does not depend on color alone. */
+  a {
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
   }
 
   :focus-visible {
     @apply outline-ring outline-2 outline-offset-2;
   }
 
-  /* The blue ring does not stand out against the blue header. */
-  .on-primary :focus-visible {
-    @apply outline-beam;
-  }
-
   button:not([aria-disabled='true']) {
     cursor: pointer;
+  }
+}
+
+/* The sign-in drawing: the pin lands once on the highlighted box. */
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-90px);
   }
 }

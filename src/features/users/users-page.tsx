@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/components/status-badge'
 import { CircleCheckIcon, CircleOffIcon } from 'lucide-react'
 import { useState } from 'react'
 import { LoadError } from '@/components/load-error'
@@ -18,10 +19,10 @@ export function UsersPage() {
     <div className="grid gap-5">
       <title>Usuários | Overstock</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Usuários</h1>
+        <h1>Usuários</h1>
         <UserDialog trigger={<Button>Novo usuário</Button>} onSaved={setNotice} />
       </div>
-      <p role="status" className="min-h-6 font-medium">
+      <p role="status" className="-my-2 min-h-6 font-medium">
         {users.isPending ? 'Carregando usuários…' : notice}
       </p>
       {items?.length === 0 && <p>Nenhum usuário cadastrado. Use “Novo usuário” para criar o primeiro.</p>}
@@ -35,10 +36,10 @@ export function UsersPage() {
 function UsersTable({ users, onSaved }: { users: User[]; onSaved: (message: string) => void }) {
   const ownId = useSession().data?.user?.id
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Usuários cadastrados</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-4 *:py-3 *:font-medium">
             <th scope="col">Nome</th>
             <th scope="col">Usuário</th>
@@ -59,14 +60,11 @@ function UsersTable({ users, onSaved }: { users: User[]; onSaved: (message: stri
               <td className="break-all">{user.username}</td>
               <td>{roleLabels[user.role] ?? 'Outro perfil'}</td>
               <td>
-                <span className="flex items-center gap-1.5">
-                  {user.active ? (
-                    <CircleCheckIcon aria-hidden className="size-4 text-[#1e7a46]" />
-                  ) : (
-                    <CircleOffIcon aria-hidden className="text-muted-foreground size-4" />
-                  )}
-                  {user.active ? 'Ativo' : 'Inativo'}
-                </span>
+                {user.active ? (
+                  <StatusBadge icon={CircleCheckIcon} tone="success" label="Ativo" />
+                ) : (
+                  <StatusBadge icon={CircleOffIcon} tone="neutral" label="Inativo" />
+                )}
               </td>
               <td className="text-right whitespace-nowrap">
                 <UserDialog

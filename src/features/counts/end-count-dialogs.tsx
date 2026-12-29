@@ -136,7 +136,7 @@ type MissingListProps = { title: string; note?: string; codes: string[]; more?: 
 function MissingList({ title, note, codes, more }: MissingListProps) {
   const shown = codes.slice(0, 20)
   return (
-    <div className="border-beam bg-muted border-l-4 p-3">
+    <div className="notice">
       <p className="font-medium">{title}</p>
       <p className="break-words">
         {shown.join(', ')}

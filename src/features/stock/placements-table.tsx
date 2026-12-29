@@ -1,3 +1,4 @@
+import { LocationCode } from '@/components/location-code'
 import { Link } from '@tanstack/react-router'
 import { ClockAlertIcon, TriangleAlertIcon } from 'lucide-react'
 import { formatDateTime, useWarehouseTimeZone } from '@/features/settings/stock-settings'
@@ -16,12 +17,12 @@ type Props = {
 export function PlacementsTable({ placements, rows, onSaved }: Props) {
   const timeZone = useWarehouseTimeZone()
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">
           {rows === 'locations' ? 'Lugares onde o produto está' : 'Produtos neste lugar'}
         </caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">{rows === 'locations' ? 'Localização' : 'Produto'}</th>
             <th scope="col">Quantidade</th>
@@ -41,7 +42,7 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
                     params={{ locationId: placement.location.id }}
                     className="text-primary underline underline-offset-4"
                   >
-                    {placement.location.code}
+                    <LocationCode code={placement.location.code} />
                   </Link>
                 ) : (
                   <>

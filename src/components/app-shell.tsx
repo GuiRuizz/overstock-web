@@ -1,52 +1,72 @@
 import { Link, Outlet } from '@tanstack/react-router'
+import {
+  BoxesIcon,
+  ClipboardCheckIcon,
+  HistoryIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+  WarehouseIcon,
+} from 'lucide-react'
 import type { components } from '@/api/schema'
+import logo from '@/assets/logo.png'
 import { SignOutButton } from '@/features/session/sign-out-button'
 import { CountReminder } from '@/features/settings/count-reminder'
 
 const screens = [
-  { to: '/planta', label: 'Planta' },
-  { to: '/produtos', label: 'Produtos' },
-  { to: '/contagens', label: 'Contagens' },
-  { to: '/historico', label: 'Histórico' },
-  { to: '/configuracoes', label: 'Configurações' },
-  { to: '/usuarios', label: 'Usuários' },
+  { to: '/planta', label: 'Planta', icon: WarehouseIcon },
+  { to: '/produtos', label: 'Produtos', icon: BoxesIcon },
+  { to: '/contagens', label: 'Contagens', icon: ClipboardCheckIcon },
+  { to: '/historico', label: 'Histórico', icon: HistoryIcon },
+  { to: '/configuracoes', label: 'Configurações', icon: SlidersHorizontalIcon },
+  { to: '/usuarios', label: 'Usuários', icon: UsersIcon },
 ] as const
 
+/** The menu is a sidebar on wide screens, and a bar at the bottom on phones and tablets. */
 export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
   const shown = screens.filter(({ to }) => user.role === 'admin' || to === '/contagens')
   return (
-    <>
-      <header className="on-primary bg-primary text-primary-foreground">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <header className="bg-background flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-5">
         <a
           href="#content"
-          className="bg-background text-foreground sr-only z-10 p-3 focus:not-sr-only focus:absolute"
+          className="bg-background sr-only z-50 rounded-lg p-3 focus:not-sr-only focus:absolute"
         >
           Pular para o conteúdo
         </a>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
-          <p className="text-xl font-semibold">Overstock</p>
-          <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-x-5">
-            {shown.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="inline-block border-b-4 border-transparent px-1 py-2 font-medium aria-[current=page]:border-beam"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <p className="text-right text-sm">
-            <span className="block font-medium">{user.displayName}</span>
-            <span className="block">{user.warehouse.name}</span>
+        <img src={logo} alt="Overstock" width={665} height={120} className="h-7 w-auto lg:mt-2 lg:h-9 lg:self-start" />
+        <nav
+          aria-label="Principal"
+          className="bg-background fixed inset-x-0 bottom-0 z-40 flex justify-around overflow-x-auto border-t pb-[env(safe-area-inset-bottom)] lg:static lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:pb-0"
+        >
+          {shown.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="text-muted-foreground hover:text-foreground lg:hover:bg-muted aria-[current=page]:text-primary lg:aria-[current=page]:bg-primary flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold -outline-offset-2! lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:outline-offset-2! lg:aria-[current=page]:text-white"
+            >
+              <Icon aria-hidden className="size-5 shrink-0" />
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-3 lg:mt-auto lg:ml-0 lg:justify-between lg:border-t lg:pt-4">
+          <p className="min-w-0 text-right text-sm lg:text-left">
+            <span className="block font-semibold break-words">{user.displayName}</span>
+            <span className="text-muted-foreground block break-words">{user.warehouse.name}</span>
           </p>
           <SignOutButton />
         </div>
       </header>
-      <CountReminder />
-      <main id="content" tabIndex={-1} className="mx-auto max-w-6xl p-6 outline-none">
-        <Outlet />
-      </main>
-    </>
+      <div className="min-w-0">
+        <CountReminder />
+        <main
+          id="content"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-10 lg:py-10"
+        >
+          <Outlet />
+        </main>
+      </div>
+    </div>
   )
 }

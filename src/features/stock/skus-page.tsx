@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/components/status-badge'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { MapPinOffIcon } from 'lucide-react'
 import { useEffect, useRef, type FormEvent } from 'react'
@@ -44,7 +45,7 @@ export function SkusPage() {
   return (
     <div className="grid gap-5">
       <title>Produtos | Overstock</title>
-      <h1 className="text-2xl font-semibold">Produtos</h1>
+      <h1>Produtos</h1>
       <ErpPanel />
       <form role="search" onSubmit={search} className="flex max-w-xl items-end gap-3">
         <div className="flex-1">
@@ -66,13 +67,13 @@ export function SkusPage() {
             to="/produtos"
             search={{ ...filter, list }}
             activeOptions={{ exact: true }}
-            className="border-input bg-background aria-[current=page]:border-primary min-h-10 rounded-sm border px-4 py-2 aria-[current=page]:border-2 aria-[current=page]:font-semibold"
+            className="border-input bg-background hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:text-cobalt min-h-10 rounded-full border px-4 py-2 font-medium aria-[current=page]:font-semibold"
           >
             {label}
           </Link>
         ))}
       </nav>
-      <p role="status" className="min-h-6">
+      <p role="status" className="-my-2 min-h-6">
         {skus.isPending && 'Carregando produtos…'}
       </p>
       {items?.length === 0 && <p>{emptyText(filter)}</p>}
@@ -94,10 +95,10 @@ const units = (value: number | null) => (value === null ? '–' : formatUnits(va
 
 function SkusTable({ skus, showPlaced }: { skus: Sku[]; showPlaced: boolean }) {
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Produtos</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">SKU</th>
             <th scope="col">Produto</th>
@@ -140,10 +141,7 @@ function SkusTable({ skus, showPlaced }: { skus: Sku[]; showPlaced: boolean }) {
               )}
               <td>
                 {sku.needsLocation && (
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <MapPinOffIcon aria-hidden className="size-4 shrink-0" />
-                    Precisa de localização
-                  </span>
+                  <StatusBadge icon={MapPinOffIcon} tone="notice" label="Precisa de localização" />
                 )}
                 {!sku.active && 'Inativo no ERP'}
               </td>

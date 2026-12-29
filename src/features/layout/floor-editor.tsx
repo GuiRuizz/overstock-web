@@ -195,7 +195,7 @@ export function FloorEditor(props: Props) {
                 }}
                 onClick={() => add(model, freeSpots(model, floor, columns)[0])}
                 aria-disabled={create.isPending}
-                className="bg-background hover:border-primary cursor-grab! rounded-sm border px-4 py-2 text-left"
+                className="bg-background hover:border-primary cursor-grab! rounded-lg border px-4 py-2 text-left"
               >
                 <span className="block font-medium">{name}</span>
                 <span className="text-muted-foreground block text-sm">
@@ -249,7 +249,7 @@ export function FloorEditor(props: Props) {
                 viewer.current?.preview(undefined)
                 add(rack, rack)
               }}
-              className="h-[60vh] min-h-80 overflow-hidden rounded-sm border"
+              className="h-[60vh] min-h-80 overflow-hidden rounded-lg border"
             />
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="outline" onClick={() => viewer.current?.look(true)}>
@@ -269,15 +269,15 @@ export function FloorEditor(props: Props) {
         <div className="grid gap-4">
           <FloorSummary {...props} model={selected ?? models[1]!.model} selected={selected} />
           {problems.length > 0 && (
-            <p className="border-destructive bg-background border-l-4 p-3">
+            <p className="border-destructive bg-background rounded-lg border px-4 py-3">
               <strong className="font-semibold">Confira o lugar de: </strong>
               {problems.map((rack) => rack.code).join(', ')}. Em vermelho estão as estantes fora do
               piso ou uma sobre a outra.
             </p>
           )}
           {selected && (
-            <div className="bg-background grid gap-3 rounded-sm border p-4">
-              <h3 className="text-lg font-semibold">Coluna {selected.code}</h3>
+            <div className="panel grid gap-3 p-4">
+              <h3>Coluna {selected.code}</h3>
               <p>
                 {[selected.widthMm, selected.depthMm, selected.heightMm]
                   .map(formatMetres)
@@ -330,9 +330,9 @@ function FloorSummary(props: Props & { model: Model; selected?: Rack }) {
   const used = columns.reduce((sum, column) => sum + column.widthMm * column.depthMm, 0)
   const levels = columns.reduce((sum, column) => sum + column.levels.length, 0)
   return (
-    <div className="bg-background grid gap-3 rounded-sm border p-4">
+    <div className="panel grid gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">
+        <h3>
           {formatMetres(floor.widthMm)} × {formatMetres(floor.depthMm)} m
         </h3>
         <Button variant="ghost" className="px-2" onClick={onResize}>

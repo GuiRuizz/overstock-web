@@ -16,8 +16,8 @@ export function LocationPage() {
   return (
     <div className="grid gap-5">
       <title>{`${title} | Overstock`}</title>
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <p role="status" className="min-h-6 font-medium">
+      <h1>{title}</h1>
+      <p role="status" className="-my-2 min-h-6 font-medium">
         {contents.isPending ? 'Carregando a localização…' : notice}
       </p>
       <LoadError query={contents} />

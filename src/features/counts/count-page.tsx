@@ -1,3 +1,5 @@
+import { LocationCode } from '@/components/location-code'
+import { buttonVariants } from '@/components/ui/button'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { components } from '@/api/schema'
@@ -38,7 +40,7 @@ export function CountPage() {
       {count.data ? (
         <CountDetail key={countId} count={count.data} />
       ) : (
-        <h1 className="text-2xl font-semibold">Contagem</h1>
+        <h1>Contagem</h1>
       )}
       {count.isPending && <p role="status">Carregando a contagem…</p>}
       <LoadError query={count} />
@@ -60,7 +62,7 @@ function CountDetail({ count }: { count: Count }) {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold">
+        <h1>
           Contagem de {formatDateTime(count.startedAt, timeZone)}
         </h1>
         {isOpen(count) && (
@@ -74,10 +76,10 @@ function CountDetail({ count }: { count: Count }) {
           </div>
         )}
       </div>
-      <p role="status" className="min-h-6 font-medium">
+      <p role="status" className="-my-2 min-h-6 font-medium">
         {notice}
       </p>
-      <div className="grid gap-1">
+      <div className="grid justify-items-start gap-2">
         <CountStatus count={count} />
         <p>
           <CountKind count={count} />. Iniciada por {count.startedBy}.
@@ -90,25 +92,25 @@ function CountDetail({ count }: { count: Count }) {
         <Link
           to="/contagens/$countId/localizacoes/$locationId"
           params={{ countId: count.id, locationId: notVisited[0].location.id }}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 min-h-10 justify-self-start rounded-sm px-4 py-2 font-medium"
+          className={buttonVariants({ className: 'justify-self-start' })}
         >
           Contar a próxima: {notVisited[0].location.code}
         </Link>
       )}
       {isAdmin && count.status === 'completed' && <Result count={count} timeZone={timeZone} />}
 
-      <h2 className="text-xl font-semibold">Localizações não visitadas</h2>
+      <h2>Localizações não visitadas</h2>
       <LoadError query={locations} />
       {locations.isPending && <p role="status">Carregando as localizações…</p>}
       {notVisited?.length === 0 && <p>Todas foram visitadas.</p>}
       {notVisited && notVisited.length > 0 && (
         <ul
           aria-label="Localizações não visitadas"
-          className="bg-background flex flex-wrap gap-x-5 gap-y-2 rounded-sm border p-4"
+          className="panel flex flex-wrap gap-2 p-4"
         >
           {notVisited.map(({ location }) => (
             <li key={location.id}>
-              <LocationCode count={count} location={location} />
+              <LocationLink count={count} location={location} />
             </li>
           ))}
         </ul>
@@ -117,7 +119,7 @@ function CountDetail({ count }: { count: Count }) {
 
       {count.status !== 'cancelled' && (
         <>
-          <h2 className="text-xl font-semibold">Produtos com estoque não encontrados</h2>
+          <h2>Produtos com estoque não encontrados</h2>
           {isOpen(count) && (
             <p>Inclui os produtos registrados só em localizações que ainda não foram visitadas.</p>
           )}
@@ -147,9 +149,9 @@ function Result({ count, timeZone }: { count: Count; timeZone: string }) {
   return (
     <section
       aria-labelledby="count-result"
-      className="bg-background grid gap-2 rounded-sm border p-4"
+      className="panel grid gap-2 p-4"
     >
-      <h2 id="count-result" className="text-xl font-semibold">
+      <h2 id="count-result">
         Resultado
       </h2>
       {result.isPending && <p role="status">Carregando o resultado…</p>}
@@ -189,7 +191,7 @@ function ResultText({ result }: { result: Schemas['CountResult'] }) {
   return (
     <>
       <p>
-        <span className="text-2xl font-semibold">{foundPercent}%</span> dos produtos ainda estavam
+        <span className="text-primary text-4xl font-extrabold tracking-tight">{foundPercent}%</span> dos produtos ainda estavam
         onde o sistema indicava ({foundProducts.toLocaleString('pt-BR')} de{' '}
         {recordedProducts.toLocaleString('pt-BR')}).
       </p>
@@ -199,15 +201,15 @@ function ResultText({ result }: { result: Schemas['CountResult'] }) {
 }
 
 /** While the count is open, any location can be counted, even again. */
-function LocationCode({ count, location }: { count: Count; location: Schemas['LocationRef'] }) {
-  if (!isOpen(count)) return location.code
+function LocationLink({ count, location }: { count: Count; location: Schemas['LocationRef'] }) {
+  if (!isOpen(count)) return <LocationCode code={location.code} />
   return (
     <Link
       to="/contagens/$countId/localizacoes/$locationId"
       params={{ countId: count.id, locationId: location.id }}
-      className={link}
+      className="text-primary hover:border-primary hover:bg-primary-soft inline-flex min-h-10 items-center rounded-lg border px-3"
     >
-      {location.code}
+      <LocationCode code={location.code} />
     </Link>
   )
 }
@@ -216,13 +218,13 @@ type VisitedProps = { count: Count; locations: Schemas['CountLocation'][]; timeZ
 
 function Visited({ count, locations, timeZone }: VisitedProps) {
   return (
-    <details className="bg-background rounded-sm border p-4">
+    <details className="panel p-4">
       <summary className="cursor-pointer font-medium">
         Localizações visitadas: {locations.length.toLocaleString('pt-BR')}
       </summary>
       <table className="mt-3 w-full text-left">
         <caption className="sr-only">Localizações visitadas</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:py-2 *:pr-3 *:font-medium">
             <th scope="col">Localização</th>
             <th scope="col">Quando</th>
@@ -233,7 +235,7 @@ function Visited({ count, locations, timeZone }: VisitedProps) {
           {locations.map(({ location, finishedAt, finishedBy }) => (
             <tr key={location.id} className="*:py-2 *:pr-3">
               <th scope="row" className="font-medium">
-                <LocationCode count={count} location={location} />
+                <LocationLink count={count} location={location} />
               </th>
               <td>{finishedAt && formatDateTime(finishedAt, timeZone)}</td>
               <td className="break-words">{finishedBy}</td>
@@ -247,10 +249,10 @@ function Visited({ count, locations, timeZone }: VisitedProps) {
 
 function NotFound({ skus, linked }: { skus: Schemas['Sku'][]; linked: boolean }) {
   return (
-    <div className="bg-background overflow-x-auto rounded-sm border">
+    <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">Produtos com estoque não encontrados</caption>
-        <thead className="border-input text-muted-foreground border-b">
+        <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">SKU</th>
             <th scope="col">Produto</th>

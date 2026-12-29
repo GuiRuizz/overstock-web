@@ -19,7 +19,6 @@ export function SignOutButton() {
     <>
       <Button
         variant="outline"
-        className="text-foreground"
         aria-disabled={logout.isPending}
         onClick={() => !logout.isPending && logout.mutate()}
       >
