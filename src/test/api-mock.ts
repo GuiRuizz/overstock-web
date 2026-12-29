@@ -42,6 +42,7 @@ const column = (
   place: Pick<Schemas['Column'], 'xMm' | 'yMm' | 'rotationDeg'>,
 ): Schemas['Column'] => ({
   id: `id-${code}`,
+  roomId: 'id-room',
   code,
   ...place,
   widthMm: 2700,
@@ -62,13 +63,17 @@ export const columns = [
   column('A3', 4, 3, { xMm: -1250, yMm: 3007, rotationDeg: 0 }),
 ] as const
 
+export const room: Schemas['Room'] = { id: 'id-room', name: 'Sala principal', floor: null, version: 2 }
+
 export const layout = (
   items: readonly Schemas['Column'][],
   floor: Schemas['FloorSize'] | null = null,
+  others: Schemas['Room'][] = [],
 ) =>
   HttpResponse.json<Schemas['Layout']>({
     warehouseId: admin.warehouse.id,
     floor,
+    rooms: [{ ...room, floor }, ...others],
     columns: [...items],
   })
 

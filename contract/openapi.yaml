@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 2.1.0
+  version: 2.2.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -256,8 +256,10 @@ paths:
     put:
       tags: [Layout]
       operationId: setFloorSize
-      summary: Set the size of the warehouse floor
+      summary: Set the floor size of the first room
+      deprecated: true
       description: |
+        For clients that do not know rooms. Use `PATCH /rooms/{roomId}` instead.
         Columns keep their position. A column outside the floor is accepted, and clients show it as such.
       x-roles: [admin]
       requestBody:
@@ -275,12 +277,90 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         default: { $ref: '#/components/responses/Problem' }
+  /rooms:
+    post:
+      tags: [Layout]
+      operationId: createRoom
+      summary: Create a room
+      description: |
+        FR-47. Each room has its own floor, and columns stand in one room. 409 `room_name_taken`; case
+        does not make a name different.
+      x-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomInput' }
+      responses:
+        '201':
+          description: Room created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/KeyReused' }
+        default: { $ref: '#/components/responses/Problem' }
+  /rooms/{roomId}:
+    patch:
+      tags: [Layout]
+      operationId: updateRoom
+      summary: Rename or resize a room
+      description: |
+        FR-47. Columns keep their position. 409 `room_name_taken` or `version_conflict`.
+      x-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomUpdate' }
+      responses:
+        '200':
+          description: Updated room.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Room' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Layout]
+      operationId: deleteRoom
+      summary: Remove an empty room
+      description: |
+        FR-47. 409 `room_not_empty` while a column stands in it, `last_room` if there is no other room, or
+        `version_conflict`.
+      x-roles: [admin]
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+        - name: version
+          in: query
+          required: true
+          description: Version of the room the user saw.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '204': { description: 'Room removed.' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
   /columns:
     post:
       tags: [Layout]
       operationId: createColumn
       summary: Create a column with its levels
-      description: FR-1. 409 `column_code_taken`. Stock staff get 403 (AC-13).
+      description: FR-1. 409 `column_code_taken` or `room_removed`. Stock staff get 403 (AC-13).
       x-roles: [admin]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -309,8 +389,8 @@ paths:
       description: |
         FR-1, FR-3. Lowering `levelCount` removes levels from the top. If one of them holds stock, the
         answer is 409 `location_not_empty` and `contents` lists what is stored there (AC-15). Also 409
-        `location_in_use` while an unfinished order could still undo a pick from it, `column_code_taken`
-        and `version_conflict`. Stock staff get 403 (AC-13).
+        `location_in_use` while an unfinished order could still undo a pick from it, `column_code_taken`,
+        `room_removed` and `version_conflict`. Stock staff get 403 (AC-13).
       x-roles: [admin]
       parameters:
         - $ref: '#/components/parameters/ColumnId'
@@ -1292,6 +1372,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ColumnId:
       name: columnId
       in: path
@@ -1503,17 +1588,48 @@ components:
 
     Layout:
       type: object
-      required: [warehouseId, floor, columns]
+      required: [warehouseId, floor, rooms, columns]
       properties:
         warehouseId: { type: string, format: uuid }
         floor:
           oneOf:
             - $ref: '#/components/schemas/FloorSize'
             - type: 'null'
-          description: Null until an administrator enters it.
+          description: Same as that of the first room. For clients that do not know rooms.
+        rooms:
+          type: array
+          minItems: 1
+          description: Oldest first. There is always one.
+          items: { $ref: '#/components/schemas/Room' }
         columns:
           type: array
           items: { $ref: '#/components/schemas/Column' }
+    Room:
+      type: object
+      required: [id, name, floor, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, examples: [Mezzanine] }
+        floor:
+          oneOf:
+            - $ref: '#/components/schemas/FloorSize'
+            - type: 'null'
+          description: Null only in the first room, until an administrator enters it.
+        version: { type: integer }
+    RoomInput:
+      type: object
+      required: [name, floor]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60, description: 'Spaces around it are removed.' }
+        floor: { $ref: '#/components/schemas/FloorSize' }
+    RoomUpdate:
+      type: object
+      description: Omitted fields keep their value.
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 60, description: 'Spaces around it are removed.' }
+        floor: { $ref: '#/components/schemas/FloorSize' }
     FloorSize:
       type: object
       description: The floor goes from 0 to `widthMm` along X, and from 0 to `depthMm` along Y.
@@ -1523,9 +1639,10 @@ components:
         depthMm: { type: integer, minimum: 1000, maximum: 1000000 }
     Column:
       type: object
-      required: [id, code, xMm, yMm, widthMm, depthMm, heightMm, rotationDeg, levels, version]
+      required: [id, roomId, code, xMm, yMm, widthMm, depthMm, heightMm, rotationDeg, levels, version]
       properties:
         id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
         code: { type: string, examples: [A03] }
         xMm: { type: integer, description: 'Centre of the column on the floor, along X. Seen from above, X points right.' }
         yMm: { type: integer, description: 'Centre of the column on the floor, along Y. Seen from above, Y points up.' }
@@ -1542,6 +1659,7 @@ components:
       type: object
       required: [code, xMm, yMm, widthMm, depthMm, heightMm, rotationDeg, levelCount]
       properties:
+        roomId: { type: string, format: uuid, description: 'The first room if omitted.' }
         code: { type: string, pattern: '^[A-Z0-9]{1,10}$' }
         xMm: { type: integer, minimum: -1000000, maximum: 1000000 }
         yMm: { type: integer, minimum: -1000000, maximum: 1000000 }
@@ -1556,6 +1674,7 @@ components:
       required: [version]
       properties:
         version: { type: integer, minimum: 1 }
+        roomId: { type: string, format: uuid, description: 'Moves the column to another room. It keeps its position.' }
         code: { type: string, pattern: '^[A-Z0-9]{1,10}$' }
         xMm: { type: integer, minimum: -1000000, maximum: 1000000 }
         yMm: { type: integer, minimum: -1000000, maximum: 1000000 }

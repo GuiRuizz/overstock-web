@@ -8,6 +8,7 @@ import { LoadError } from '@/components/load-error'
 import { LocationCode } from '@/components/location-code'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
+import { useRoomOf } from '@/features/layout/room'
 import { useSession } from '@/features/session/session'
 import { formatDateTime, useWarehouseTimeZone } from '@/features/settings/stock-settings'
 import { formatUnits } from '@/features/stock/quantity'
@@ -155,6 +156,7 @@ type LineProps = { order: Order; line: OrderLine; mine: boolean; onDone: (messag
 function Line({ order, line, mine, onDone }: LineProps) {
   const { id, status } = order.order
   const timeZone = useWarehouseTimeZone()
+  const roomOf = useRoomOf()
   const task = line.tasks[0]
   const left = line.orderedUnits - line.pickedUnits
   const active = status === 'open' || status === 'picking'
@@ -201,7 +203,8 @@ function Line({ order, line, mine, onDone }: LineProps) {
       {active && task && (
         <div className="bg-primary-soft grid gap-1 rounded-lg px-4 py-3">
           <p className="flex flex-wrap items-center gap-x-2 text-lg font-semibold">
-            Pegar {formatUnits(task.units)} em <LocationCode code={task.location.code} />
+            Pegar {formatUnits(task.units)} em{' '}
+            <LocationCode code={task.location.code} room={roomOf(task.location.columnId)} />
           </p>
           <p className="text-sm">Visto lá em {formatDateTime(task.lastSeenAt, timeZone)}</p>
           {task.possiblyOutdated && (
@@ -228,7 +231,7 @@ function Line({ order, line, mine, onDone }: LineProps) {
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {line.otherLocations.map(({ location, recordedNow, lastSeenAt }) => (
               <li key={location.id}>
-                <LocationCode code={location.code} /> (
+                <LocationCode code={location.code} room={roomOf(location.columnId)} /> (
                 {recordedNow ? 'visto em' : 'já esteve lá, em'} {formatDateTime(lastSeenAt, timeZone)})
               </li>
             ))}

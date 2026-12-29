@@ -1,6 +1,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { LoadError } from '@/components/load-error'
+import { useRoomOf } from '@/features/layout/room'
 import { PlacementsTable } from './placements-table'
 import { useLocationContents } from './stock'
 
@@ -11,12 +12,14 @@ export function LocationPage() {
   const contents = useLocationContents(locationId)
   const [notice, setNotice] = useState('')
   const placements = contents.data?.placements
+  const room = useRoomOf()(contents.data?.location.columnId ?? '')
   const title = contents.data ? `Localização ${contents.data.location.code}` : 'Localização'
 
   return (
     <div className="grid gap-5">
       <title>{`${title} | Overstock`}</title>
       <h1>{title}</h1>
+      {room && <p className="-mt-3 text-lg">{room}</p>}
       <p role="status" className="-my-2 min-h-6 font-medium">
         {contents.isPending ? 'Carregando a localização…' : notice}
       </p>

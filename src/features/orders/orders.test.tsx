@@ -139,6 +139,26 @@ test('starting shows what to take, where, and only looks at the drawing', async 
   expect(fake.editable).toBe(false)
 })
 
+test('goes from room to room, and says in which one each item is', async () => {
+  const cold = { id: 'id-cold', name: 'Câmara fria', floor: { widthMm: 6000, depthMm: 4000 }, version: 1 }
+  const inCold = { ...columns[0], roomId: cold.id }
+  const second = { ...line, id: 'line-2', skuCode: 'SKU002', tasks: [{ ...line.tasks[0]!, location: inCold.levels[0]!, units: 5 }] }
+  current = { ...picking, lines: [line, second] }
+  server.use(
+    http.get(at('/layout'), () => layout([inCold, columns[1]], { widthMm: 10_000, depthMm: 6000 }, [cold])),
+  )
+  answer('/orders/{orderId}/picks', () => ({ ...picking, lines: [picked.lines[0]!, second] }))
+  const { user } = await openOrder()
+  const item = within(await screen.findByRole('listitem', { name: 'SKU002' }))
+  await waitFor(() => expect(item.getByText(/Pegar 5 un\. em/)).toHaveTextContent('(Câmara fria)'))
+  expect(button('Sala principal: 3 un.')).toHaveAttribute('aria-pressed', 'true')
+  await waitFor(() => expect(fake.view?.racks.map(({ code }) => code)).toEqual(['A3']))
+  await user.click(button('Peguei 3 un.'))
+  // Nothing is left in the first room.
+  expect(await screen.findByRole('button', { name: 'Câmara fria: 5 un.', pressed: true })).toBeInTheDocument()
+  await waitFor(() => expect(fake.view?.racks.map(({ code }) => code)).toEqual(['A10']))
+})
+
 test('items at the same level share a mark', () => {
   const marks = marksOf([line, { ...line, id: 'line-2', tasks: [{ ...line.tasks[0]!, units: 4 }] }])
   expect([...marks.get('id-A3')!]).toEqual([[1, 'A3-1: 7 un.']])

@@ -162,8 +162,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Set the size of the warehouse floor
-         * @description Columns keep their position. A column outside the floor is accepted, and clients show it as such.
+         * Set the floor size of the first room
+         * @deprecated
+         * @description For clients that do not know rooms. Use `PATCH /rooms/{roomId}` instead.
+         *     Columns keep their position. A column outside the floor is accepted, and clients show it as such.
          */
         put: operations["setFloorSize"];
         post?: never;
@@ -171,6 +173,52 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a room
+         * @description FR-47. Each room has its own floor, and columns stand in one room. 409 `room_name_taken`; case
+         *     does not make a name different.
+         */
+        post: operations["createRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rooms/{roomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an empty room
+         * @description FR-47. 409 `room_not_empty` while a column stands in it, `last_room` if there is no other room, or
+         *     `version_conflict`.
+         */
+        delete: operations["deleteRoom"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or resize a room
+         * @description FR-47. Columns keep their position. 409 `room_name_taken` or `version_conflict`.
+         */
+        patch: operations["updateRoom"];
         trace?: never;
     };
     "/columns": {
@@ -184,7 +232,7 @@ export interface paths {
         put?: never;
         /**
          * Create a column with its levels
-         * @description FR-1. 409 `column_code_taken`. Stock staff get 403 (AC-13).
+         * @description FR-1. 409 `column_code_taken` or `room_removed`. Stock staff get 403 (AC-13).
          */
         post: operations["createColumn"];
         delete?: never;
@@ -215,8 +263,8 @@ export interface paths {
          * Edit a column
          * @description FR-1, FR-3. Lowering `levelCount` removes levels from the top. If one of them holds stock, the
          *     answer is 409 `location_not_empty` and `contents` lists what is stored there (AC-15). Also 409
-         *     `location_in_use` while an unfinished order could still undo a pick from it, `column_code_taken`
-         *     and `version_conflict`. Stock staff get 403 (AC-13).
+         *     `location_in_use` while an unfinished order could still undo a pick from it, `column_code_taken`,
+         *     `room_removed` and `version_conflict`. Stock staff get 403 (AC-13).
          */
         patch: operations["updateColumn"];
         trace?: never;
@@ -1104,9 +1152,32 @@ export interface components {
         Layout: {
             /** Format: uuid */
             warehouseId: string;
-            /** @description Null until an administrator enters it. */
+            /** @description Same as that of the first room. For clients that do not know rooms. */
             floor: components["schemas"]["FloorSize"] | null;
+            /** @description Oldest first. There is always one. */
+            rooms: components["schemas"]["Room"][];
             columns: components["schemas"]["Column"][];
+        };
+        Room: {
+            /** Format: uuid */
+            id: string;
+            /** @example Mezzanine */
+            name: string;
+            /** @description Null only in the first room, until an administrator enters it. */
+            floor: components["schemas"]["FloorSize"] | null;
+            version: number;
+        };
+        RoomInput: {
+            /** @description Spaces around it are removed. */
+            name: string;
+            floor: components["schemas"]["FloorSize"];
+        };
+        /** @description Omitted fields keep their value. */
+        RoomUpdate: {
+            version: number;
+            /** @description Spaces around it are removed. */
+            name?: string;
+            floor?: components["schemas"]["FloorSize"];
         };
         /** @description The floor goes from 0 to `widthMm` along X, and from 0 to `depthMm` along Y. */
         FloorSize: {
@@ -1116,6 +1187,8 @@ export interface components {
         Column: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            roomId: string;
             /** @example A03 */
             code: string;
             /** @description Centre of the column on the floor, along X. Seen from above, X points right. */
@@ -1135,6 +1208,11 @@ export interface components {
             version: number;
         };
         ColumnInput: {
+            /**
+             * Format: uuid
+             * @description The first room if omitted.
+             */
+            roomId?: string;
             code: string;
             xMm: number;
             yMm: number;
@@ -1147,6 +1225,11 @@ export interface components {
         /** @description Omitted fields keep their value. */
         ColumnUpdate: {
             version: number;
+            /**
+             * Format: uuid
+             * @description Moves the column to another room. It keeps its position.
+             */
+            roomId?: string;
             code?: string;
             xMm?: number;
             yMm?: number;
@@ -1852,6 +1935,7 @@ export interface components {
         /** @description `nextCursor` of the previous page. */
         Cursor: string;
         UserId: string;
+        RoomId: string;
         ColumnId: string;
         PlacementId: string;
         CountId: string;
@@ -2107,6 +2191,100 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createRoom: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A new UUID per user action, reused when that action is retried. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomInput"];
+            };
+        };
+        responses: {
+            /** @description Room created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["KeyReused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteRoom: {
+        parameters: {
+            query: {
+                /** @description Version of the room the user saw. */
+                version: number;
+            };
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Room removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated room. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Problem"];
         };
     };
