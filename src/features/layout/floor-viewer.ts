@@ -35,6 +35,7 @@ export type View = {
   selectedId?: string
   /** Everything else is drawn in gray, so these stand out. */
   marks?: Marks
+  dark?: boolean
 }
 export type Handlers = {
   onSelect: (id: string | undefined) => void
@@ -42,14 +43,28 @@ export type Handlers = {
 }
 
 const colors = {
-  floor: new Color('#ffffff'),
-  wall: new Color('#8fa3c2'),
   post: new Color('#112035'),
   beam: new Color('#005bfc'),
   board: new Color('#c9dcff'),
   selected: new Color('#ffb020'),
   problem: new Color('#c0261c'),
-  quiet: new Color('#c3cede'),
+}
+/** What is around the racks to find, in each appearance. */
+const surroundings = {
+  light: {
+    background: new Color('#e3edff'),
+    floor: new Color('#ffffff'),
+    line: new Color('#c9dcff'),
+    wall: new Color('#8fa3c2'),
+    quiet: new Color('#c3cede'),
+  },
+  dark: {
+    background: new Color('#0f1a2e'),
+    floor: new Color('#1b2a45'),
+    line: new Color('#2c4068'),
+    wall: new Color('#3d5278'),
+    quiet: new Color('#5b7099'),
+  },
 }
 const up = new Vector3(0, 1, 0)
 
@@ -64,7 +79,8 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
   canvas.className = 'block size-full touch-none'
   container.append(canvas)
   const scene = new Scene()
-  scene.background = new Color('#e3edff')
+  let around = surroundings.light
+  scene.background = around.background
   const sun = new DirectionalLight('#ffffff', 1.6)
   sun.position.set(0.5, 1, 0.8)
   scene.add(new HemisphereLight('#ffffff', '#b8c2cb', 2), sun)
@@ -223,13 +239,13 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
       mesh.scale.set(w, h, d)
       ground.add(mesh)
     }
-    box(width / 2, -depth / 2, width, 0.1, depth, -0.06, colors.floor)
+    box(width / 2, -depth / 2, width, 0.1, depth, -0.06, around.floor)
     const wall = 0.1
     for (const z of [wall / 2, -depth - wall / 2]) {
-      box(width / 2, z, width + 2 * wall, 0.4, wall, 0.1, colors.wall)
+      box(width / 2, z, width + 2 * wall, 0.4, wall, 0.1, around.wall)
     }
     for (const x of [-wall / 2, width + wall / 2]) {
-      box(x, -depth / 2, wall, 0.4, depth, 0.1, colors.wall)
+      box(x, -depth / 2, wall, 0.4, depth, 0.1, around.wall)
     }
     // A line for each metre, or each 10 metres on a very large floor.
     const step = Math.max(width, depth) > 100 ? 10 : 1
@@ -238,7 +254,7 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
     for (let y = step; y < depth; y += step) lines.push(0, 0, -y, width, 0, -y)
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(lines, 3))
-    ground.add(new LineSegments(geometry, new LineBasicMaterial({ color: '#c9dcff' })))
+    ground.add(new LineSegments(geometry, new LineBasicMaterial({ color: around.line })))
   }
 
   function drawRacks() {
@@ -286,7 +302,7 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
         matrix.compose(new Vector3(x, y, z), still, new Vector3(w, h, d)).premultiply(place)
       const part = (color: Color, ...size: Parameters<typeof box>) => {
         parts.setMatrixAt(index, box(...size))
-        parts.setColorAt(index++, problem ? colors.problem : marks && color !== colors.selected ? colors.quiet : color)
+        parts.setColorAt(index++, problem ? colors.problem : marks && color !== colors.selected ? around.quiet : color)
       }
 
       const post = Math.min(0.08, width / 4, depth / 4)
@@ -378,10 +394,12 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
     update(next: View) {
       const before = view?.floor
       view = next
-      if (before?.widthMm !== next.floor.widthMm || before.depthMm !== next.floor.depthMm) {
-        drawGround(next.floor)
-        look(false)
-      }
+      const resized = before?.widthMm !== next.floor.widthMm || before.depthMm !== next.floor.depthMm
+      const colorsBefore = around
+      around = next.dark ? surroundings.dark : surroundings.light
+      scene.background = around.background
+      if (resized || around !== colorsBefore) drawGround(next.floor)
+      if (resized) look(false)
       drawRacks()
     },
     /** Shows a rack that is being dragged in, or hides it. */

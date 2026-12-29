@@ -6,6 +6,7 @@ test('groups the marks by column and level', () => {
   const view = readScene({
     floor,
     racks: [],
+    dark: true,
     marks: [
       { columnId: 'a', level: 1, text: 'A01-1: 2 un.' },
       { columnId: 'a', level: 3, text: 'A01-3: 5 un.' },
@@ -13,6 +14,7 @@ test('groups the marks by column and level', () => {
     ],
   })
   expect(view.floor).toBe(floor)
+  expect(view.dark).toBe(true)
   expect(view.marks?.get('a')).toEqual(
     new Map([
       [1, 'A01-1: 2 un.'],
