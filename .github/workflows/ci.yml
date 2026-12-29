@@ -33,5 +33,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: The API mock is not in the bundle
+        run: |
+          test -f dist/index.html
+          ! grep -rlE '\[MSW\]|mockServiceWorker|mock-warehouse' dist
       - name: No high or critical advisories
         run: npm audit --audit-level=high
