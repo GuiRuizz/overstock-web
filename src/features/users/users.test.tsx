@@ -113,6 +113,25 @@ test('creates a user, and a retry after a lost answer keeps the idempotency key'
   await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(0))
 })
 
+test('a new form never repeats the answer of an earlier one', async () => {
+  const keys: (string | null)[] = []
+  server.use(
+    http.post(at('/users'), ({ request }) => {
+      keys.push(request.headers.get('Idempotency-Key'))
+      return HttpResponse.error()
+    }),
+  )
+  const { user } = renderApp()
+  while (keys.length < 2) {
+    await fillNewUser(user)
+    await submitNew(user)
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  }
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).not.toBe(keys[0])
+})
+
 test('points to the username when it is taken', async () => {
   server.use(http.post(at('/users'), () => problem(409, 'username_taken')))
   const { user } = renderApp()

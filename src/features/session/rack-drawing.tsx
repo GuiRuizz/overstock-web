@@ -15,7 +15,7 @@ const boxes: Record<string, number[]> = {
 /** Decorative: a rack seen from the front, with each location code on its beam. */
 export function RackDrawing() {
   return (
-    <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMax slice" aria-hidden className="size-full">
+    <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMax slice" aria-hidden className="absolute inset-0 size-full">
       {columns.map((column, x) =>
         levels.map((level, y) => {
           const code = `${column}-${level}`

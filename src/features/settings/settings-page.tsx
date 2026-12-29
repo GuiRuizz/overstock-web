@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClockIcon, TriangleAlertIcon } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, request } from '@/api/client'
@@ -8,12 +8,12 @@ import { ErrorAlert } from '@/components/error-alert'
 import { Field } from '@/components/field'
 import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
+import { formatDueDate, settingsKey, useStockSettings } from './stock-settings'
 
 type Schemas = components['schemas']
 type Settings = Schemas['StockSettings']
 type Mode = Schemas['StockMode']
 
-const settingsKey = ['stock-settings']
 const shortcuts = [
   ['3', '3 dias'],
   ['7', '1 semana'],
@@ -21,10 +21,7 @@ const shortcuts = [
 ] as const
 
 export function SettingsPage() {
-  const settings = useQuery({
-    queryKey: settingsKey,
-    queryFn: () => request(api.GET('/stock-settings')),
-  })
+  const settings = useStockSettings()
   return (
     <div className="grid max-w-2xl gap-5">
       <title>Configurações de estoque | Overstock</title>
@@ -54,8 +51,7 @@ export function SettingsPage() {
 
 function NextCount({ settings: { schedule, openCountId, timeZone } }: { settings: Settings }) {
   if (!schedule) return null
-  // The due date is a calendar day with no time, so it must not shift with the browser's time zone.
-  const due = new Date(schedule.dueDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+  const due = formatDueDate(schedule)
   const late = schedule.status === 'overdue'
   const Icon = late ? TriangleAlertIcon : CalendarClockIcon
   return (

@@ -1,6 +1,7 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { SignOutButton } from '@/features/session/sign-out-button'
+import { CountReminder } from '@/features/settings/count-reminder'
 
 const screens = [
   { to: '/planta', label: 'Planta' },
@@ -38,6 +39,7 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
           <SignOutButton />
         </div>
       </header>
+      <CountReminder />
       <main id="content" tabIndex={-1} className="mx-auto max-w-6xl p-6 outline-none">
         <Outlet />
       </main>

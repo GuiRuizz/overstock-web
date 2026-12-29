@@ -51,8 +51,8 @@ test('lists the columns in natural order, with metres', async () => {
   renderApp('/planta')
   await screen.findByRole('button', { name: 'A3' })
   const rows = screen.getAllByRole('row').slice(1)
-  expect(rows[0]).toHaveTextContent('A3-1,25; 3,0072,7 × 1,1 × 6,0053')
-  expect(rows[1]).toHaveTextContent('A109; 02,7 × 1,1 × 6,0052')
+  expect(rows[0]).toHaveTextContent('A3-1,25; 3,0072,7 × 1,1 × 6,0050°3')
+  expect(rows[1]).toHaveTextContent('A109; 02,7 × 1,1 × 6,00590°2')
 })
 
 test('draws the plan with Y up and counter-clockwise rotation', async () => {
@@ -75,7 +75,7 @@ test('selects a column on the plan or in the table', async () => {
   expect(screen.getByRole('button', { name: 'A3' })).toHaveFocus()
   await user.keyboard('{Enter}')
   expect(row).toHaveAttribute('aria-pressed', 'false')
-  expect(onPlan('A3').querySelector('rect')).toHaveAttribute('stroke-width', '4')
+  expect(onPlan('A3').querySelector('rect')).toHaveAttribute('stroke-width', '2')
 })
 
 test('shows an empty layout', async () => {
@@ -120,6 +120,25 @@ test('creates a column in millimetres, and a retry keeps the idempotency key', a
   })
   expect(sent[0]!.key).toMatch(/^[0-9a-f-]{36}$/)
   expect(sent[1]).toEqual(sent[0])
+})
+
+test('a new form never repeats the answer of an earlier one', async () => {
+  const keys: (string | null)[] = []
+  server.use(
+    http.post(at('/columns'), ({ request }) => {
+      keys.push(request.headers.get('Idempotency-Key'))
+      return HttpResponse.error()
+    }),
+  )
+  const { user } = renderApp('/planta')
+  while (keys.length < 2) {
+    await fillNewColumn(user)
+    await user.click(screen.getByRole('button', { name: 'Criar coluna' }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  }
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).not.toBe(keys[0])
 })
 
 test('checks a column before calling the API', async () => {
@@ -188,6 +207,15 @@ test('explains that the column being edited was removed', async () => {
   await save(user)
   expect(await screen.findByText(/A coluna A3 já foi removida/)).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('main')).toHaveFocus()
+})
+
+test('a 404 that does not come from the API is only an error', async () => {
+  recordPatches(() => new HttpResponse('not here', { status: 404 }))
+  const { user } = await openEdit()
+  await replace(user, 'Níveis', '5')
+  await save(user)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/O servidor não concluiu a operação/)
 })
 
 const contents = [
@@ -224,6 +252,12 @@ test('shows what is stored in a column that cannot be removed', async () => {
   await remove(() => problem(409, 'location_not_empty', { contents }))
   expect(await screen.findByRole('alert')).toHaveTextContent(/Há produtos guardados/)
   expect(screen.getByRole('list', { name: 'Produtos guardados' })).toHaveTextContent('Calça')
+  expect(onPlan('A3')).toBeInTheDocument()
+})
+
+test('does not take a 404 from a proxy as a removal', async () => {
+  await remove(() => new HttpResponse('not here', { status: 404 }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/O servidor não concluiu a operação/)
   expect(onPlan('A3')).toBeInTheDocument()
 })
 

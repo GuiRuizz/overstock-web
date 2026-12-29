@@ -70,8 +70,8 @@ export const settings: Schemas['StockSettings'] = {
   countIntervalDays: 3,
   chosen: true,
   timeZone: 'America/Sao_Paulo',
-  // Completed on the 10th in São Paulo, already the 11th in UTC.
-  schedule: { lastCompletedAt: '2027-01-11T01:30:00Z', dueDate: '2027-01-13', status: 'upcoming' },
+  // The 10th in São Paulo, still the 9th in Pago Pago.
+  schedule: { lastCompletedAt: '2027-01-10T04:00:00Z', dueDate: '2027-01-13', status: 'upcoming' },
   openCountId: null,
   version: 5,
 }
