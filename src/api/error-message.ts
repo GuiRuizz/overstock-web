@@ -19,6 +19,13 @@ const byCode: Record<string, string> = {
     'O modo não mudou, porque há pedidos em separação. Espere que sejam concluídos ou liberados e tente novamente.',
   count_in_progress:
     'O modo não mudou, porque há uma contagem em andamento. Conclua ou cancele a contagem e tente novamente.',
+  quantity_required: 'Informe a quantidade. Neste lugar o estoque é fixo.',
+  location_removed: 'Esta localização foi removida da planta. Escolha outra.',
+  insufficient_stock:
+    'Não há essa quantidade registrada no lugar de origem. Confira as caixas de cada tamanho e as unidades avulsas.',
+  stock_reserved:
+    'Há unidades reservadas para pedidos. Mova uma quantidade menor ou espere a conclusão dos pedidos.',
+  not_connected: 'Nenhuma conta do Lexos está conectada.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',
 }

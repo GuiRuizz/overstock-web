@@ -54,14 +54,7 @@ export function RemoveColumnDialog({ column: current, onRemoved }: Props) {
         </Button>
       </DialogTrigger>
       {column && (
-        <DialogContent
-          onCloseAutoFocus={(event) => {
-            if (!removed.current) return
-            // The button that opened the dialog goes away with its row.
-            event.preventDefault()
-            document.getElementById('content')?.focus()
-          }}
-        >
+        <DialogContent rowGone={removed}>
           <DialogTitle>Remover coluna {column.code}?</DialogTitle>
           <DialogDescription>
             A coluna e seus níveis saem da planta. O histórico de estoque é mantido.

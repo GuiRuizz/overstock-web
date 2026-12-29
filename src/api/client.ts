@@ -24,6 +24,9 @@ export class ApiError extends Error {
   }
 }
 
+export const problemCode = (error: unknown) =>
+  error instanceof ApiError ? error.problem?.code : undefined
+
 /** The API itself says that the record does not exist, unlike a 404 from a proxy. */
 export const isGone = (error: unknown) =>
   error instanceof ApiError && error.status === 404 && error.problem?.code === 'not_found'

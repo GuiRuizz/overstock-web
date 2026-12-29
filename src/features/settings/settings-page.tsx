@@ -6,6 +6,7 @@ import { errorMessage } from '@/api/error-message'
 import type { components } from '@/api/schema'
 import { ErrorAlert } from '@/components/error-alert'
 import { Field } from '@/components/field'
+import { LoadError } from '@/components/load-error'
 import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
 import { formatDueDate, settingsKey, useStockSettings } from './stock-settings'
@@ -27,18 +28,7 @@ export function SettingsPage() {
       <title>Configurações de estoque | Overstock</title>
       <h1 className="text-2xl font-semibold">Configurações de estoque</h1>
       {settings.isPending && <p role="status">Carregando as configurações…</p>}
-      {settings.isError && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorAlert>{errorMessage(settings.error)}</ErrorAlert>
-          <Button
-            variant="outline"
-            aria-disabled={settings.isFetching}
-            onClick={() => !settings.isFetching && settings.refetch()}
-          >
-            {settings.isFetching ? 'Carregando…' : 'Tentar novamente'}
-          </Button>
-        </div>
-      )}
+      <LoadError query={settings} />
       {settings.data && (
         <>
           <NextCount settings={settings.data} />

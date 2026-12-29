@@ -1,7 +1,7 @@
 import { CircleCheckIcon, CircleOffIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { errorMessage } from '@/api/error-message'
-import { ErrorAlert } from '@/components/error-alert'
+import { useState } from 'react'
+import { LoadError } from '@/components/load-error'
+import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/features/session/session'
 import { StatusDialog } from './status-dialog'
@@ -13,21 +13,6 @@ export function UsersPage() {
   const users = useUsers()
   const [notice, setNotice] = useState('')
   const items = users.data?.pages.flatMap((page) => page.items)
-  const listEnd = useRef<HTMLParagraphElement>(null)
-  const loadedMore = useRef(false)
-
-  useEffect(() => {
-    // The button went away with the last page, so its focus moves to the text that replaced it.
-    if (loadedMore.current && !users.hasNextPage && document.activeElement === document.body) {
-      listEnd.current?.focus()
-    }
-  }, [users.hasNextPage])
-
-  function loadMore() {
-    if (users.isFetching) return
-    loadedMore.current = true
-    void users.fetchNextPage()
-  }
 
   return (
     <div className="grid gap-5">
@@ -41,33 +26,8 @@ export function UsersPage() {
       </p>
       {items?.length === 0 && <p>Nenhum usuário cadastrado. Use “Novo usuário” para criar o primeiro.</p>}
       {items && items.length > 0 && <UsersTable users={items} onSaved={setNotice} />}
-      {users.isError && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorAlert>{errorMessage(users.error)}</ErrorAlert>
-          {!users.isFetchNextPageError && (
-            <Button
-              variant="outline"
-              aria-disabled={users.isFetching}
-              onClick={() => !users.isFetching && users.refetch()}
-            >
-              {users.isFetching ? 'Carregando…' : 'Tentar novamente'}
-            </Button>
-          )}
-        </div>
-      )}
-      {users.hasNextPage && (
-        <Button
-          variant="outline"
-          className="justify-self-center"
-          aria-disabled={users.isFetching}
-          onClick={loadMore}
-        >
-          {users.isFetchingNextPage ? 'Carregando…' : 'Carregar mais usuários'}
-        </Button>
-      )}
-      <p ref={listEnd} tabIndex={-1} className="text-muted-foreground text-center">
-        {users.data && users.data.pages.length > 1 && !users.hasNextPage && 'Fim da lista.'}
-      </p>
+      <LoadError query={users} />
+      <LoadMore query={users} label="Carregar mais usuários" />
     </div>
   )
 }

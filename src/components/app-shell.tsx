@@ -5,6 +5,8 @@ import { CountReminder } from '@/features/settings/count-reminder'
 
 const screens = [
   { to: '/planta', label: 'Planta' },
+  { to: '/produtos', label: 'Produtos' },
+  { to: '/historico', label: 'Histórico' },
   { to: '/configuracoes', label: 'Configurações' },
   { to: '/usuarios', label: 'Usuários' },
 ] as const

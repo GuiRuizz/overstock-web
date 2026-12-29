@@ -13,7 +13,7 @@ export function CountReminder() {
         {schedule.status === 'due_today'
           ? 'Hoje é dia de contagem.'
           : `A contagem está atrasada: venceu em ${formatDueDate(schedule)}.`}
-        <Link to="/configuracoes" className="underline underline-offset-4">
+        <Link to="/configuracoes" className="focus-visible:outline-foreground underline underline-offset-4">
           Ver detalhes
         </Link>
       </p>
