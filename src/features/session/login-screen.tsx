@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, request } from '@/api/client'
 import { errorMessage } from '@/api/error-message'
-import logo from '@/assets/logo.png'
 import { ErrorAlert } from '@/components/error-alert'
 import { Field } from '@/components/field'
+import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { setSession } from './session'
 import { StockDrawing } from './stock-drawing'
@@ -36,7 +36,7 @@ export function LoginScreen({ expired }: { expired: boolean }) {
 
   return (
     <div className="grid min-h-dvh md:grid-cols-[1fr_minmax(24rem,2fr)] lg:grid-cols-2">
-      <div className="from-cobalt to-primary hidden flex-col justify-between gap-8 bg-linear-to-tr p-12 text-white md:flex">
+      <div className="from-button-hover to-button hidden dark:from-[#0b1424] dark:to-[#0039ab] flex-col justify-between gap-8 bg-linear-to-tr p-12 text-white md:flex">
         <p className="max-w-md text-4xl leading-tight font-extrabold tracking-tight text-balance lg:text-5xl">
           Saiba onde está cada produto.
         </p>
@@ -45,7 +45,7 @@ export function LoginScreen({ expired }: { expired: boolean }) {
       <title>Entrar | Overstock</title>
       <main className="bg-background flex items-center justify-center p-6 sm:p-12">
         <form noValidate onSubmit={submit} className="grid w-full max-w-sm gap-5">
-          <img src={logo} alt="" width={665} height={120} className="mb-8 h-12 w-auto" />
+          <Logo alt="" className="mb-8 h-12" />
           <div>
             <h1>Entrar no Overstock</h1>
             <p className="text-muted-foreground mt-1">Controle do estoque do armazém</p>

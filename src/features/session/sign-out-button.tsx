@@ -19,6 +19,7 @@ export function SignOutButton() {
     <>
       <Button
         variant="outline"
+        className="lg:grow"
         aria-disabled={logout.isPending}
         onClick={() => !logout.isPending && logout.mutate()}
       >

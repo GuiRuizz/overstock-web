@@ -7,8 +7,8 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-cobalt',
-        destructive: 'bg-destructive text-white hover:bg-destructive/90',
+        default: 'bg-button text-white hover:bg-button-hover',
+        destructive: 'bg-destructive text-background hover:bg-destructive/90',
         outline: 'border border-input bg-background hover:border-primary hover:bg-primary-soft',
         ghost: 'text-primary underline-offset-4 hover:underline',
       },

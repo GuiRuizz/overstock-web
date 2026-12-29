@@ -171,7 +171,7 @@ function ColumnsTable({ rooms, columns, selectedId, onSelect, onChanged }: Table
                       id={selectButtonId(column.id)}
                       aria-pressed={selected}
                       onClick={() => onSelect(column.id)}
-                      className="aria-pressed:bg-beam aria-pressed:text-foreground text-primary min-h-9 rounded-lg px-3 font-semibold underline-offset-4 hover:underline"
+                      className="aria-pressed:bg-beam aria-pressed:text-[#112035] text-primary min-h-9 rounded-lg px-3 font-semibold underline-offset-4 hover:underline"
                     >
                       {column.code}
                     </button>

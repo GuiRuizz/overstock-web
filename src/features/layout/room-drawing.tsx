@@ -28,7 +28,7 @@ export function RoomDrawing({ floor, racks, className }: Props) {
   )
 }
 
-const tones = { top: 'fill-[#7fb0ff]', right: 'fill-primary', left: 'fill-cobalt' }
+const tones = { top: 'fill-[#7fb0ff]', right: 'fill-button', left: 'fill-[#0039ab]' }
 
 function draw(floor: Floor, racks: Rack[]) {
   const { widthMm: width, depthMm: depth } = floor
