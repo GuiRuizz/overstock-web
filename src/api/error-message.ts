@@ -19,6 +19,12 @@ const byCode: Record<string, string> = {
     'O modo não mudou, porque há pedidos em separação. Espere que sejam concluídos ou liberados e tente novamente.',
   count_in_progress:
     'O modo não mudou, porque há uma contagem em andamento. Conclua ou cancele a contagem e tente novamente.',
+  mode_not_volatile:
+    'A contagem é só para o estoque volátil, e o armazém está no modo fixo. Atualize a página.',
+  count_closed:
+    'Esta contagem já foi concluída ou cancelada. Feche esta janela para ver a situação atual.',
+  count_incomplete:
+    'A contagem não foi concluída, porque ainda faltam localizações ou produtos. Confira o que falta antes de concluir.',
   quantity_required: 'Informe a quantidade. Neste lugar o estoque é fixo.',
   location_removed: 'Esta localização foi removida da planta. Escolha outra.',
   insufficient_stock:

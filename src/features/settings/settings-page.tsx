@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarClockIcon, TriangleAlertIcon } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, request } from '@/api/client'
+import { api, problemCode, request } from '@/api/client'
 import { errorMessage } from '@/api/error-message'
 import type { components } from '@/api/schema'
 import { ErrorAlert } from '@/components/error-alert'
@@ -9,7 +8,10 @@ import { Field } from '@/components/field'
 import { LoadError } from '@/components/load-error'
 import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
-import { formatDueDate, settingsKey, useStockSettings } from './stock-settings'
+import { OpenCountLink } from '@/features/counts/open-count-link'
+import { StartCountDialog } from '@/features/counts/start-count-dialog'
+import { NextCount } from './next-count'
+import { settingsKey, useStockSettings } from './stock-settings'
 
 type Schemas = components['schemas']
 type Settings = Schemas['StockSettings']
@@ -36,37 +38,6 @@ export function SettingsPage() {
         </>
       )}
     </div>
-  )
-}
-
-function NextCount({ settings: { schedule, openCountId, timeZone } }: { settings: Settings }) {
-  if (!schedule) return null
-  const due = formatDueDate(schedule)
-  const late = schedule.status === 'overdue'
-  const Icon = late ? TriangleAlertIcon : CalendarClockIcon
-  return (
-    <section
-      aria-label="Próxima contagem"
-      className={`bg-background flex gap-3 rounded-sm border-l-4 p-4 ${late ? 'border-destructive' : 'border-beam'}`}
-    >
-      <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${late ? 'text-destructive' : ''}`} />
-      <div>
-        <p className="font-semibold">
-          {late
-            ? `Contagem atrasada: venceu em ${due}`
-            : schedule.status === 'due_today'
-              ? `A contagem vence hoje, ${due}`
-              : `Próxima contagem: ${due}`}
-        </p>
-        <p className="text-muted-foreground">
-          {schedule.lastCompletedAt
-            ? `Última contagem concluída em ${new Date(schedule.lastCompletedAt).toLocaleDateString('pt-BR', { timeZone })}.`
-            : 'Nenhuma contagem concluída ainda.'}
-          {late && ' Os pedidos podem ser separados normalmente.'}
-          {openCountId && ' Há uma contagem em andamento.'}
-        </p>
-      </div>
-    </section>
   )
 }
 
@@ -97,7 +68,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: settingsKey }),
   })
-  const conflict = save.error instanceof ApiError && save.error.problem?.code === 'version_conflict'
+  const conflict = problemCode(save.error) === 'version_conflict'
 
   function edit(change: Partial<Edits>) {
     if (save.isPending) return
@@ -228,6 +199,13 @@ function SettingsForm({ settings }: { settings: Settings }) {
               Descartar minha edição e ver os dados atuais
             </Button>
           )}
+          {problemCode(save.error) === 'full_count_required' && (
+            <StartCountDialog
+              full
+              trigger={<Button variant="outline">Iniciar contagem completa</Button>}
+            />
+          )}
+          <OpenCountLink error={save.error} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-4">
