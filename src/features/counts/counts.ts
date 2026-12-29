@@ -5,9 +5,6 @@ import { settingsKey } from '@/features/settings/stock-settings'
 
 export type Count = components['schemas']['Count']
 
-/** People count on their phones meanwhile, so an open count is loaded again every half minute. */
-const whileOpen = (open: boolean | undefined) => (open ? 30_000 : false)
-
 const paged = {
   initialPageParam: undefined as string | undefined,
   getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor,
@@ -15,13 +12,13 @@ const paged = {
 
 export const isOpen = (count: Count) => count.status === 'open'
 
+// Progress is loaded again when the window gets the focus. A timer would keep the session alive forever.
 export const useCounts = () =>
   useInfiniteQuery({
     queryKey: ['counts', 'list'],
     queryFn: ({ pageParam }) =>
       request(api.GET('/counts', { params: { query: { cursor: pageParam } } })),
     ...paged,
-    refetchInterval: ({ state }) => whileOpen(state.data?.pages[0]?.items.some(isOpen)),
   })
 
 const countKey = (countId: string) => ['counts', 'one', countId]
@@ -30,7 +27,6 @@ export const useCount = (countId: string) =>
   useQuery({
     queryKey: countKey(countId),
     queryFn: () => request(api.GET('/counts/{countId}', { params: { path: { countId } } })),
-    refetchInterval: ({ state }) => whileOpen(state.data && isOpen(state.data)),
   })
 
 export const useCountLocations = (count: Count) =>
@@ -38,7 +34,6 @@ export const useCountLocations = (count: Count) =>
     queryKey: ['counts', 'locations', count.id],
     queryFn: () =>
       request(api.GET('/counts/{countId}/locations', { params: { path: { countId: count.id } } })),
-    refetchInterval: whileOpen(isOpen(count)),
   })
 
 export const useNotFoundSkus = (count: Count) =>
@@ -51,7 +46,6 @@ export const useNotFoundSkus = (count: Count) =>
         }),
       ),
     ...paged,
-    refetchInterval: whileOpen(isOpen(count)),
     // A cancelled count did not look everywhere, so this would say nothing.
     enabled: count.status !== 'cancelled',
   })
