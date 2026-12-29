@@ -16,6 +16,9 @@ import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
 import { SignOutButton } from './features/session/sign-out-button'
 import { SettingsPage } from './features/settings/settings-page'
+import { CountLocationPage } from './features/counts/count-location-page'
+import { CountPage } from './features/counts/count-page'
+import { CountsPage } from './features/counts/counts-page'
 import { isDay } from './features/settings/stock-settings'
 import { HistoryPage, type HistorySearch } from './features/stock/history-page'
 import { LocationPage } from './features/stock/location-page'
@@ -155,6 +158,24 @@ const locationRoute = createRoute({
   component: LocationPage,
 })
 
+const countsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contagens',
+  component: CountsPage,
+})
+
+const countRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contagens/$countId',
+  component: CountPage,
+})
+
+const countLocationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contagens/$countId/localizacoes/$locationId',
+  component: CountLocationPage,
+})
+
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/historico',
@@ -174,6 +195,9 @@ const routeTree = rootRoute.addChildren([
   skusRoute,
   skuRoute,
   locationRoute,
+  countsRoute,
+  countRoute,
+  countLocationRoute,
   historyRoute,
   settingsRoute,
   usersRoute,

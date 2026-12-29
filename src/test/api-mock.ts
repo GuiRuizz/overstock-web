@@ -142,6 +142,31 @@ export const connection: Schemas['ErpConnection'] = {
   runningSyncId: null,
 }
 
+/** Open, with one of two locations visited. */
+export const count: Schemas['Count'] = {
+  id: 'id-count',
+  status: 'open',
+  withQuantities: false,
+  startedAt: '2027-01-10T04:00:00Z',
+  startedBy: 'Ana Souza',
+  endedAt: null,
+  visitedLocations: 1,
+  totalLocations: 2,
+}
+
+export const countPage = (items: Schemas['Count'][], nextCursor: string | null = null) =>
+  HttpResponse.json<Schemas['CountPage']>({ items, nextCursor })
+
+export const countLocations = (visited: boolean[]) =>
+  HttpResponse.json<Schemas['CountLocations']>({
+    items: visited.map((done, index) => ({
+      location: columns[1].levels[index]!,
+      visited: done,
+      finishedAt: done ? '2027-01-10T05:00:00Z' : null,
+      finishedBy: done ? 'João Lima' : null,
+    })),
+  })
+
 export const me = (user: Schemas['CurrentUser']) => http.get(at('/me'), () => HttpResponse.json(user))
 
 export const signedIn = (user: Schemas['CurrentUser']) =>
@@ -171,6 +196,10 @@ export const server = setupServer(
   http.get(at('/users'), () => userPage(users)),
   http.get(at('/layout'), () => layout(columns)),
   http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
+  http.get(at('/counts'), () => countPage([])),
+  http.get(at('/counts/{countId}'), () => HttpResponse.json(count)),
+  http.get(at('/counts/{countId}/locations'), () => countLocations([true, false])),
+  http.get(at('/counts/{countId}/not-found-skus'), () => skuPage([sku])),
   http.get(at('/skus'), () => skuPage([sku])),
   http.get(at('/skus/{skuId}'), () => skuDetail([placement])),
   http.get(at('/integrations/erp'), () => HttpResponse.json(connection)),
