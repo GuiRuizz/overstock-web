@@ -12,24 +12,32 @@ import { useRefreshStock } from './stock'
 
 type Schemas = components['schemas']
 
-const states: Partial<Record<string, string>> = {
-  not_connected: 'Nenhuma conta do Lexos conectada',
-  connected: 'Conectado ao Lexos',
-  action_required: 'A conexão com o Lexos precisa ser refeita',
-} satisfies Record<Schemas['LexosConnection']['state'], string>
+/** ERPs to call by name. Any other, such as one added later, is just "ERP". */
+const names: Partial<Record<string, string>> = { lexos_hub: 'Lexos Hub' }
+
+function stateText({ state, provider }: Schemas['ErpConnection']) {
+  if (provider === null) return 'Nenhum ERP configurado'
+  const name = names[provider] ?? 'ERP'
+  const texts: Partial<Record<string, string>> = {
+    not_connected: `Nenhuma conta do ${name} conectada`,
+    connected: `Conectado ao ${name}`,
+    action_required: `A conexão com o ${name} precisa ser refeita`,
+  } satisfies Record<typeof state, string>
+  return texts[state] ?? 'Estado da conexão desconhecido'
+}
 
 /** Where the products come from: connection, age of the data, last error, and sync on demand. */
-export function LexosPanel() {
+export function ErpPanel() {
   const queryClient = useQueryClient()
   const refreshStock = useRefreshStock()
   const timeZone = useWarehouseTimeZone()
   // Loaded again when the window gets the focus. A timer would keep the session alive forever.
   const connection = useQuery({
-    queryKey: ['lexos', 'connection'],
-    queryFn: () => request(api.GET('/integrations/lexos')),
+    queryKey: ['erp', 'connection'],
+    queryFn: () => request(api.GET('/integrations/erp')),
   })
   const status = useQuery({
-    queryKey: ['lexos', 'status'],
+    queryKey: ['erp', 'status'],
     queryFn: () => request(api.GET('/sync/status')),
   })
 
@@ -39,10 +47,10 @@ export function LexosPanel() {
   if (running !== seen.running) setSeen({ running, runId: running ?? seen.runId })
   const { runId } = seen
   const run = useQuery({
-    queryKey: ['lexos-run', runId],
+    queryKey: ['erp-run', runId],
     queryFn: () =>
       request(
-        api.GET('/integrations/lexos/sync-runs/{syncRunId}', {
+        api.GET('/integrations/erp/sync-runs/{syncRunId}', {
           params: { path: { syncRunId: runId! } },
         }),
       ),
@@ -52,22 +60,22 @@ export function LexosPanel() {
   const start = useMutation({
     mutationFn: () =>
       request(
-        api.POST('/integrations/lexos/sync-runs', {
+        api.POST('/integrations/erp/sync-runs', {
           // A new key each time: during a sync, the server answers with the run in progress.
           params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
         }),
       ),
     onSuccess: (started) => {
-      queryClient.setQueryData(['lexos-run', started.id], started)
+      queryClient.setQueryData(['erp-run', started.id], started)
       setSeen({ running, runId: started.id })
     },
-    onError: () => void queryClient.invalidateQueries({ queryKey: ['lexos'] }),
+    onError: () => void queryClient.invalidateQueries({ queryKey: ['erp'] }),
   })
 
   const finishedId = run.data && run.data.status !== 'running' ? run.data.id : undefined
   useEffect(() => {
     if (!finishedId) return
-    void queryClient.invalidateQueries({ queryKey: ['lexos'] })
+    void queryClient.invalidateQueries({ queryKey: ['erp'] })
     refreshStock()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each finished run
   }, [finishedId])
@@ -82,20 +90,20 @@ export function LexosPanel() {
   }, [lastSync])
 
   if (!connection.data) return <LoadError query={connection} />
-  const { state, fake, lastSuccessfulSyncAt, lastError } = connection.data
+  const { state, provider, lastSuccessfulSyncAt, lastError } = connection.data
   const syncing = start.isPending || run.data?.status === 'running'
 
   return (
     <section
-      aria-label="Dados do Lexos"
+      aria-label="Dados do ERP"
       className="bg-background flex flex-wrap items-start justify-between gap-4 rounded-sm border p-4"
     >
       <div className="grid gap-1">
-        <p className="font-semibold">{states[state] ?? 'Estado da conexão desconhecido'}</p>
-        {fake && (
+        <p className="font-semibold">{stateText(connection.data)}</p>
+        {provider === 'fake' && (
           <p className="flex items-center gap-1.5">
             <FlaskConicalIcon aria-hidden className="size-4 shrink-0" />
-            Dados de teste, que não vêm do Lexos real.
+            Dados de teste, que não vêm de um ERP real.
           </p>
         )}
         <p>
@@ -106,7 +114,7 @@ export function LexosPanel() {
         {status.data?.stale && (
           <p className="flex items-center gap-1.5 font-medium">
             <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
-            As últimas sincronizações automáticas falharam.
+            Os dados podem estar atrasados, porque faltam sincronizações recentes com sucesso.
           </p>
         )}
         {lastError && (
@@ -121,7 +129,7 @@ export function LexosPanel() {
         {start.isError && <ErrorAlert>{errorMessage(start.error)}</ErrorAlert>}
         <LoadError query={run} />
       </div>
-      {state !== 'not_connected' && (
+      {provider !== null && state !== 'not_connected' && (
         <Button
           variant="outline"
           aria-disabled={syncing}
@@ -144,9 +152,9 @@ function resultText({ status, created, updated, error }: Schemas['SyncRun']) {
 }
 
 const syncErrors: Partial<Record<string, string>> = {
-  source_unavailable: 'O Lexos não respondeu.',
+  source_unavailable: 'O ERP não respondeu.',
   needs_administrator: 'Um administrador precisa refazer a conexão.',
-  invalid_data: 'O Lexos enviou dados que não puderam ser lidos.',
+  invalid_data: 'O ERP enviou dados que não puderam ser lidos.',
   interrupted: 'A sincronização foi interrompida antes do fim.',
   internal: 'Houve um erro interno no Overstock.',
 }

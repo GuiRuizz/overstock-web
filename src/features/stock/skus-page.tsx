@@ -5,7 +5,7 @@ import { Field } from '@/components/field'
 import { LoadError } from '@/components/load-error'
 import { LoadMore } from '@/components/load-more'
 import { Button } from '@/components/ui/button'
-import { LexosPanel } from './lexos-panel'
+import { ErpPanel } from './erp-panel'
 import { useLocations } from './location-field'
 import { formatUnits } from './quantity'
 import { useSkus, type Sku, type SkuFilter } from './stock'
@@ -23,7 +23,7 @@ export function SkusPage() {
     { list: undefined, label: 'Todos' },
     { list: 'needs_location', label: 'Precisam de localização' },
   ]
-  if (hasFixed) lists.push({ list: 'overplaced', label: 'Registrados a mais que no Lexos' })
+  if (hasFixed) lists.push({ list: 'overplaced', label: 'Registrados a mais que no ERP' })
 
   useEffect(() => {
     // Such as when the user goes back. The field stays in place, so it keeps the focus.
@@ -45,7 +45,7 @@ export function SkusPage() {
     <div className="grid gap-5">
       <title>Produtos | Overstock</title>
       <h1 className="text-2xl font-semibold">Produtos</h1>
-      <LexosPanel />
+      <ErpPanel />
       <form role="search" onSubmit={search} className="flex max-w-xl items-end gap-3">
         <div className="flex-1">
           <Field
@@ -86,8 +86,8 @@ export function SkusPage() {
 function emptyText({ q, list }: SkuFilter) {
   if (q) return `Nenhum produto encontrado para “${q}”${list ? ' nesta lista' : ''}.`
   if (list === 'needs_location') return 'Nenhum produto precisa de localização.'
-  if (list) return 'Nenhum produto tem mais unidades registradas do que o Lexos informa.'
-  return 'Nenhum produto ainda. Os produtos vêm do Lexos na sincronização.'
+  if (list) return 'Nenhum produto tem mais unidades registradas do que o ERP informa.'
+  return 'Nenhum produto ainda. Os produtos vêm do ERP na sincronização.'
 }
 
 const units = (value: number | null) => (value === null ? '–' : formatUnits(value))
@@ -101,7 +101,7 @@ function SkusTable({ skus, showPlaced }: { skus: Sku[]; showPlaced: boolean }) {
           <tr className="*:px-3 *:py-3 *:font-medium">
             <th scope="col">SKU</th>
             <th scope="col">Produto</th>
-            <th scope="col">No Lexos</th>
+            <th scope="col">No ERP</th>
             {showPlaced && (
               <>
                 <th scope="col">Registrado</th>
@@ -130,7 +130,7 @@ function SkusTable({ skus, showPlaced }: { skus: Sku[]; showPlaced: boolean }) {
                   <span className="text-muted-foreground block text-sm">{sku.barcode}</span>
                 )}
               </td>
-              <td className="whitespace-nowrap">{units(sku.lexosUnits)}</td>
+              <td className="whitespace-nowrap">{units(sku.erpUnits)}</td>
               {showPlaced && (
                 <>
                   <td className="whitespace-nowrap">{units(sku.placedUnits)}</td>
@@ -145,7 +145,7 @@ function SkusTable({ skus, showPlaced }: { skus: Sku[]; showPlaced: boolean }) {
                     Precisa de localização
                   </span>
                 )}
-                {!sku.active && 'Inativo no Lexos'}
+                {!sku.active && 'Inativo no ERP'}
               </td>
             </tr>
           ))}

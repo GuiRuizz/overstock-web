@@ -232,8 +232,9 @@ export interface paths {
          * Search SKUs with their stock figures
          * @description FR-7, FR-8, FR-24, FR-25, FR-32, FR-38. `q` alone is enough to find a product, because not every
          *     product has a barcode (Q9). `list=needs_location` gives, in fixed mode, SKUs with unplaced units
-         *     (AC-9) and, in volatile mode, SKUs with stock in Lexos and no known location.
-         *     `list=overplaced` gives SKUs with more placed than Lexos reports (AC-10); it is empty in
+         *     (AC-9) and, in volatile mode, SKUs with stock in the ERP and no known location. It leaves out
+         *     inactive products, which are still found by `q` and listed without `list`.
+         *     `list=overplaced` gives SKUs with more placed than the ERP reports (AC-10); it is empty in
          *     volatile mode.
          */
         get: operations["listSkus"];
@@ -428,7 +429,7 @@ export interface paths {
          *     `otherLocations` (AC-19). Each has its last-seen time and is marked when possibly outdated
          *     (AC-18). `locationUnknown` is true when no location is known.
          *
-         *     Reads never extend a session. It works from stored data when Lexos is down (AC-12); see
+         *     Reads never extend a session. It works from stored data when the ERP is down (AC-12); see
          *     `GET /sync/status` for the age of that data.
          */
         get: operations["getOrder"];
@@ -784,7 +785,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * SKUs with stock in Lexos not found in this count
+         * SKUs with stock in the ERP not found in this count
          * @description FR-41. Includes SKUs recorded only at locations not visited yet.
          */
         get: operations["listSkusNotFoundInCount"];
@@ -880,7 +881,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/lexos": {
+    "/integrations/erp": {
         parameters: {
             query?: never;
             header?: never;
@@ -888,11 +889,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lexos connection state
+         * ERP connection state
          * @description FR-23. Never returns credentials or tokens (NFR-5). The operations that connect an account are
-         *     deferred to M4, because they depend on Lexos facts that are not known yet.
+         *     deferred to M4, because they depend on facts about the first ERP, Lexos Hub, that are not known yet.
          */
-        get: operations["getLexosConnection"];
+        get: operations["getErpConnection"];
         put?: never;
         post?: never;
         delete?: never;
@@ -901,7 +902,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/lexos/sync-runs": {
+    "/integrations/erp/sync-runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -921,7 +922,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/integrations/lexos/sync-runs/{syncRunId}": {
+    "/integrations/erp/sync-runs/{syncRunId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -930,7 +931,7 @@ export interface paths {
         };
         /**
          * Progress and result of a sync
-         * @description FR-27. A repeat with no change in Lexos ends with zero created and updated (AC-11).
+         * @description FR-27. A repeat with no change in the ERP ends with zero created and updated (AC-11).
          */
         get: operations["getSyncRun"];
         put?: never;
@@ -1090,15 +1091,17 @@ export interface components {
             id: string;
             /** @example A03 */
             code: string;
-            /** @description Centre of the column on the floor, along X. */
+            /** @description Centre of the column on the floor, along X. Seen from above, X points right. */
             xMm: number;
-            /** @description Centre of the column on the floor, along Y. */
+            /** @description Centre of the column on the floor, along Y. Seen from above, Y points up. */
             yMm: number;
+            /** @description Along X when `rotationDeg` is 0. */
             widthMm: number;
+            /** @description Along Y when `rotationDeg` is 0. */
             depthMm: number;
             /** @description Total height. Levels divide it equally. */
             heightMm: number;
-            /** @description Counter-clockwise, seen from above. */
+            /** @description Around the centre, counter-clockwise, seen from above. */
             rotationDeg: number;
             /** @description Lowest first. */
             levels: components["schemas"]["LocationRef"][];
@@ -1164,18 +1167,18 @@ export interface components {
             photoUrl: string | null;
             barcode: string | null;
             active: boolean;
-            /** @description Stock figure imported from Lexos. Null if none was imported yet. */
-            lexosUnits: number | null;
-            /** @description On the FR-7 list. */
+            /** @description Stock figure imported from the ERP. Null if none was imported yet. */
+            erpUnits: number | null;
+            /** @description On the FR-7 list. Always false for an inactive product. */
             needsLocation: boolean;
             /** @description Null in volatile mode, like the two fields below. */
             placedUnits: number | null;
             /**
-             * @description Lexos quantity minus placed quantity, or 0. 50 and 30 give 20 (AC-9). Computed by the server,
+             * @description ERP quantity minus placed quantity, or 0. 50 and 30 give 20 (AC-9). Computed by the server,
              *     so the answer to Q2 can change the formula without changing clients.
              */
             unplacedUnits: number | null;
-            /** @description Placed quantity above the Lexos quantity, or 0. 30 against 20 gives 10 (AC-10). */
+            /** @description Placed quantity above the ERP quantity, or 0. 30 against 20 gives 10 (AC-10). */
             overplacedUnits: number | null;
         };
         SkuPage: {
@@ -1634,17 +1637,20 @@ export interface components {
         SyncStatus: {
             /** Format: date-time */
             lastSuccessfulSyncAt: string | null;
-            /** @description True when the last scheduled syncs did not succeed. */
+            /** @description True when the last syncs did not succeed, or the last success is too old. */
             stale: boolean;
         };
-        LexosConnection: {
+        ErpConnection: {
             /**
              * @description `action_required` means an administrator must connect again.
              * @enum {string}
              */
             state: "not_connected" | "connected" | "action_required";
-            /** @description True when the fake data source is in use (FR-31). */
-            fake: boolean;
+            /**
+             * @description The ERP in use, or null when none is set up. `fake` is made-up data (FR-31), and `lexos_hub`
+             *     will follow. Others can be added, so clients must accept a value they do not know.
+             */
+            provider: string | null;
             /** Format: date-time */
             lastSuccessfulSyncAt: string | null;
             lastError: components["schemas"]["SyncError"] | null;
@@ -1654,9 +1660,9 @@ export interface components {
         SyncError: {
             /** Format: date-time */
             occurredAt: string;
-            /** @description Overstock code such as `source_unavailable`. */
+            /** @description Overstock code: source_unavailable, needs_administrator, invalid_data, interrupted or internal. New codes can appear. */
             code: string;
-            /** @description Written by Overstock. Never raw Lexos output. */
+            /** @description Written by Overstock. Never raw ERP output. */
             message: string;
         };
         SyncRun: {
@@ -2171,7 +2177,7 @@ export interface operations {
     listSkus: {
         parameters: {
             query?: {
-                /** @description Text to find in SKU code, name or barcode. */
+                /** @description Text to find in SKU code, name or barcode. Case and accents are ignored, so `calca` finds `Calça`. */
                 q?: string;
                 list?: "needs_location" | "overplaced";
                 limit?: components["parameters"]["Limit"];
@@ -2984,7 +2990,7 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    getLexosConnection: {
+    getErpConnection: {
         parameters: {
             query?: never;
             header?: never;
@@ -2999,7 +3005,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LexosConnection"];
+                    "application/json": components["schemas"]["ErpConnection"];
                 };
             };
             401: components["responses"]["Unauthorized"];

@@ -113,7 +113,7 @@ describe('products', () => {
           ...sku,
           id: 'id-2',
           code: 'SKU002',
-          lexosUnits: 20,
+          erpUnits: 20,
           placedUnits: 30,
           unplacedUnits: 0,
           overplacedUnits: 10,
@@ -128,7 +128,7 @@ describe('products', () => {
         .map((cell) => cell.textContent)
     expect(cells('SKU001').slice(1, 5)).toEqual(['50 un.', '30 un.', '20 un.', '0 un.'])
     expect(cells('SKU002').slice(1, 5)).toEqual(['20 un.', '30 un.', '0 un.', '10 un.'])
-    await user.click(screen.getByRole('link', { name: 'Registrados a mais que no Lexos' }))
+    await user.click(screen.getByRole('link', { name: 'Registrados a mais que no ERP' }))
     await waitFor(() => expect(queries.at(-1)).toEqual({ list: 'overplaced' }))
   })
 })
@@ -215,10 +215,10 @@ describe('contents of a location', () => {
   })
 })
 
-describe('Lexos', () => {
-  const connect = (change: Partial<Schemas['LexosConnection']>) =>
+describe('ERP', () => {
+  const connect = (change: Partial<Schemas['ErpConnection']>) =>
     server.use(
-      http.get(at('/integrations/lexos'), () => HttpResponse.json({ ...connection, ...change })),
+      http.get(at('/integrations/erp'), () => HttpResponse.json({ ...connection, ...change })),
     )
   const run: Schemas['SyncRun'] = {
     id: 'run-1',
@@ -231,7 +231,7 @@ describe('Lexos', () => {
   }
   const runIs = (change: Partial<Schemas['SyncRun']>) =>
     server.use(
-      http.get(at('/integrations/lexos/sync-runs/{syncRunId}'), () =>
+      http.get(at('/integrations/erp/sync-runs/{syncRunId}'), () =>
         HttpResponse.json({ ...run, ...change }),
       ),
     )
@@ -239,7 +239,7 @@ describe('Lexos', () => {
   test('shows the age of the data, the last error and test data', async () => {
     const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString()
     connect({
-      fake: true,
+      provider: 'fake',
       lastSuccessfulSyncAt: twoHoursAgo,
       lastError: {
         occurredAt: '2027-01-10T15:00:00Z',
@@ -253,27 +253,36 @@ describe('Lexos', () => {
       ),
     )
     renderApp('/produtos')
-    const panel = await screen.findByRole('region', { name: 'Dados do Lexos' })
-    expect(panel).toHaveTextContent('Conectado ao Lexos')
+    const panel = await screen.findByRole('region', { name: 'Dados do ERP' })
+    expect(panel).toHaveTextContent('Conectado ao ERP')
     expect(panel).toHaveTextContent('Dados de teste')
     expect(panel).toHaveTextContent('Dados de 2 horas atrás')
-    expect(panel).toHaveTextContent('Último erro em 10/01/2027, 12:00: O Lexos não respondeu.')
-    expect(await within(panel).findByText(/sincronizações automáticas falharam/)).toBeInTheDocument()
+    expect(panel).toHaveTextContent('Último erro em 10/01/2027, 12:00: O ERP não respondeu.')
+    expect(await within(panel).findByText(/dados podem estar atrasados/)).toBeInTheDocument()
   })
 
   test('has nothing to sync without a connection', async () => {
     connect({ state: 'not_connected', lastSuccessfulSyncAt: null })
     renderApp('/produtos')
-    expect(await screen.findByText('Nenhuma conta do Lexos conectada')).toBeInTheDocument()
+    expect(await screen.findByText('Nenhuma conta do Lexos Hub conectada')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma sincronização concluída ainda.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
+  })
+
+  test.each([
+    [null, 'Nenhum ERP configurado'],
+    ['another_erp', 'Conectado ao ERP'],
+  ])('describes the provider %s', async (provider, text) => {
+    connect({ provider })
+    renderApp('/produtos')
+    expect(await screen.findByText(text)).toBeInTheDocument()
   })
 
   test('syncs on demand and shows the new data', async () => {
     const keys: (string | null)[] = []
     const queries = recordSearches()
     server.use(
-      http.post(at('/integrations/lexos/sync-runs'), ({ request }) => {
+      http.post(at('/integrations/erp/sync-runs'), ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'))
         return keys.length === 1
           ? HttpResponse.error()
@@ -298,10 +307,10 @@ describe('Lexos', () => {
     const queries = recordSearches()
     const { client } = renderApp('/produtos')
     await screen.findByRole('link', { name: 'SKU001' })
-    await screen.findByText('Conectado ao Lexos')
+    await screen.findByText('Conectado ao Lexos Hub')
     const before = queries.length
     connect({ lastSuccessfulSyncAt: '2027-01-10T05:00:00Z' })
-    await client.invalidateQueries({ queryKey: ['lexos'] })
+    await client.invalidateQueries({ queryKey: ['erp'] })
     await waitFor(() => expect(queries.length).toBeGreaterThan(before))
   })
 
@@ -330,7 +339,7 @@ describe('Lexos', () => {
       error: { occurredAt: '2027-01-10T15:00:00Z', code: 'source_unavailable', message: 'x' },
     })
     expect(
-      await screen.findByText('A sincronização falhou. O Lexos não respondeu.', {}, { timeout: 4000 }),
+      await screen.findByText('A sincronização falhou. O ERP não respondeu.', {}, { timeout: 4000 }),
     ).toBeInTheDocument()
   })
 })
