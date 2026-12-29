@@ -35,6 +35,47 @@ export const users: Schemas['User'][] = [
   },
 ]
 
+const column = (
+  code: string,
+  version: number,
+  levels: number,
+  place: Pick<Schemas['Column'], 'xMm' | 'yMm' | 'rotationDeg'>,
+): Schemas['Column'] => ({
+  id: `id-${code}`,
+  code,
+  ...place,
+  widthMm: 2700,
+  depthMm: 1100,
+  heightMm: 6005,
+  version,
+  levels: Array.from({ length: levels }, (_, index) => ({
+    id: `id-${code}-${index + 1}`,
+    columnId: `id-${code}`,
+    level: index + 1,
+    code: `${code}-${index + 1}`,
+    stockMode: 'volatile',
+  })),
+})
+
+export const columns = [
+  column('A10', 1, 2, { xMm: 9000, yMm: 0, rotationDeg: 90 }),
+  column('A3', 4, 3, { xMm: -1250, yMm: 3007, rotationDeg: 0 }),
+] as const
+
+export const layout = (items: readonly Schemas['Column'][]) =>
+  HttpResponse.json<Schemas['Layout']>({ warehouseId: admin.warehouse.id, columns: [...items] })
+
+export const settings: Schemas['StockSettings'] = {
+  stockMode: 'volatile',
+  countIntervalDays: 3,
+  chosen: true,
+  timeZone: 'America/Sao_Paulo',
+  // Completed on the 10th in São Paulo, already the 11th in UTC.
+  schedule: { lastCompletedAt: '2027-01-11T01:30:00Z', dueDate: '2027-01-13', status: 'upcoming' },
+  openCountId: null,
+  version: 5,
+}
+
 export const me = (user: Schemas['CurrentUser']) => http.get(at('/me'), () => HttpResponse.json(user))
 
 export const signedIn = (user: Schemas['CurrentUser']) =>
@@ -58,8 +99,10 @@ export const problem = (
     { status, headers: { 'Content-Type': 'application/problem+json', ...headers } },
   )
 
-/** By default: signed in as an administrator, with three users. */
+/** By default: signed in as an administrator, with three users, two columns and volatile stock. */
 export const server = setupServer(
   me(admin),
   http.get(at('/users'), () => userPage(users)),
+  http.get(at('/layout'), () => layout(columns)),
+  http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
 )

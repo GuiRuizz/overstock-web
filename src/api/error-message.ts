@@ -6,7 +6,18 @@ const byCode: Record<string, string> = {
   last_admin:
     'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outra conta de administrador.',
   version_conflict:
-    'Este usuário foi alterado depois que você abriu esta janela. Feche e abra de novo para ver os dados atuais.',
+    'Estes dados foram alterados depois que você abriu esta janela. Feche e abra de novo para ver os dados atuais.',
+  column_code_taken: 'Já existe uma coluna com este código. Escolha outro.',
+  location_not_empty:
+    'Há produtos guardados no que você quer remover. Leve-os para outro lugar e tente novamente.',
+  location_in_use:
+    'Um pedido ainda não concluído usa este lugar. Espere a conclusão do pedido e tente novamente.',
+  full_count_required:
+    'O modo não mudou. Antes, conclua uma contagem completa com quantidades: ela precisa passar por todas as localizações e informar a quantidade de cada produto. Depois, você tem 24 horas para mudar para o modo fixo.',
+  orders_being_picked:
+    'O modo não mudou, porque há pedidos em separação. Espere que sejam concluídos ou liberados e tente novamente.',
+  count_in_progress:
+    'O modo não mudou, porque há uma contagem em andamento. Conclua ou cancele a contagem e tente novamente.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',
 }
@@ -29,6 +40,12 @@ export function errorMessage(error: unknown): string {
   if (known) return known
   const id = error.problem?.requestId
   return `O servidor não concluiu a operação. Tente novamente.${id ? ` Se continuar, informe o código ${id} ao suporte.` : ''}`
+}
+
+/** A message for each form field that the server named in a validation error. */
+export function refusedFields(error: unknown): Record<string, string> {
+  const errors = (error instanceof ApiError && error.problem?.errors) || []
+  return Object.fromEntries(errors.map(({ field }) => [field, 'O servidor não aceitou este valor.']))
 }
 
 function formatWait(seconds: number) {
