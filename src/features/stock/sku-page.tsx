@@ -51,11 +51,11 @@ function Figures({ sku }: { sku: Sku }) {
   const figures = [
     ['SKU', sku.code],
     ['Código de barras', sku.barcode],
-    ['No Lexos', sku.lexosUnits === null ? 'Ainda não importado' : formatUnits(sku.lexosUnits)],
+    ['No ERP', sku.erpUnits === null ? 'Ainda não importado' : formatUnits(sku.erpUnits)],
     ['Registrado', sku.placedUnits !== null && formatUnits(sku.placedUnits)],
     ['Sem lugar', !!sku.unplacedUnits && formatUnits(sku.unplacedUnits)],
-    ['Registrado a mais que no Lexos', !!sku.overplacedUnits && formatUnits(sku.overplacedUnits)],
-    ['Situação', !sku.active && 'Inativo no Lexos'],
+    ['Registrado a mais que no ERP', !!sku.overplacedUnits && formatUnits(sku.overplacedUnits)],
+    ['Situação', !sku.active && 'Inativo no ERP'],
   ] as const
   return (
     <dl className="flex flex-wrap gap-x-10 gap-y-3">

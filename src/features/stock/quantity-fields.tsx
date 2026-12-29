@@ -1,5 +1,5 @@
 import { PlusIcon, XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Field } from '@/components/field'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +21,7 @@ type Props = {
 
 /** Closed boxes of any number of sizes, plus loose units, with the total as it is typed. */
 export function QuantityFields({ value, onChange, errors, hint }: Props) {
+  const hintId = useId()
   const addButton = useRef<HTMLButtonElement>(null)
   const [addedId, setAddedId] = useState<string>()
 
@@ -36,9 +37,9 @@ export function QuantityFields({ value, onChange, errors, hint }: Props) {
   }
 
   return (
-    <fieldset className="grid gap-3">
+    <fieldset aria-describedby={hint && hintId} className="grid gap-3">
       <legend className="mb-1.5 font-medium">Quantidade</legend>
-      {hint && <p className="text-muted-foreground text-sm">{hint}</p>}
+      {hint && <p id={hintId} className="text-muted-foreground text-sm">{hint}</p>}
       {value.boxes.map((row, index) => {
         const field = (name: 'count' | 'unitsPerBox') => ({
           inputMode: 'numeric' as const,

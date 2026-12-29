@@ -83,7 +83,7 @@ export const sku: Schemas['Sku'] = {
   photoUrl: null,
   barcode: '0789',
   active: true,
-  lexosUnits: 50,
+  erpUnits: 50,
   needsLocation: false,
   placedUnits: null,
   unplacedUnits: null,
@@ -127,9 +127,9 @@ export const skuPage = (items: Schemas['Sku'][], nextCursor: string | null = nul
 export const skuDetail = (placements: Schemas['Placement'][], item = sku) =>
   HttpResponse.json<Schemas['SkuDetail']>({ sku: item, placements })
 
-export const connection: Schemas['LexosConnection'] = {
+export const connection: Schemas['ErpConnection'] = {
   state: 'connected',
-  fake: false,
+  provider: 'lexos_hub',
   lastSuccessfulSyncAt: '2027-01-10T04:00:00Z',
   lastError: null,
   runningSyncId: null,
@@ -166,7 +166,7 @@ export const server = setupServer(
   http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
   http.get(at('/skus'), () => skuPage([sku])),
   http.get(at('/skus/{skuId}'), () => skuDetail([placement])),
-  http.get(at('/integrations/lexos'), () => HttpResponse.json(connection)),
+  http.get(at('/integrations/erp'), () => HttpResponse.json(connection)),
   http.get(at('/sync/status'), () =>
     HttpResponse.json<Schemas['SyncStatus']>({
       lastSuccessfulSyncAt: connection.lastSuccessfulSyncAt,

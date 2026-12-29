@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 1.0.0
+  version: 2.0.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -12,8 +12,9 @@ info:
     - FR-45 (S), counts for chosen columns or in fixed mode.
     - FR-46 (S), mode and interval per column. Clients must already read the mode from
       `location.stockMode`, not from the settings, so this can be added without breaking them.
-    - How an administrator connects a Lexos account (part of FR-23). It depends on Lexos facts that
-      are not known yet and is deferred to milestone M4. Only connection state is exposed here.
+    - How an administrator connects an ERP account (part of FR-23). The first ERP is Lexos Hub, and
+      this depends on facts about it that are not known yet, so it is deferred to milestone M4. Only
+      the connection state is exposed here.
 
     **Quantities** are whole units, except the `count` of closed boxes. A SKU at one location can have
     closed boxes of several sizes plus loose units. What a user records is accepted as true: the API
@@ -46,7 +47,8 @@ info:
 
     **Live updates (FR-34).** See `GET /events`.
 
-    **Compatibility.** From 1.0.0, changes under `/api/v1` only add. Clients must ignore unknown
+    **Compatibility.** From 2.0.0, changes under `/api/v1` only add. 2.0.0 itself renamed the parts
+    named after Lexos, once, before any app was installed. Clients must ignore unknown
     fields and event types, and must handle unknown enum values and error codes with a generic fallback.
   license:
     name: Proprietary
@@ -360,14 +362,15 @@ paths:
       description: |
         FR-7, FR-8, FR-24, FR-25, FR-32, FR-38. `q` alone is enough to find a product, because not every
         product has a barcode (Q9). `list=needs_location` gives, in fixed mode, SKUs with unplaced units
-        (AC-9) and, in volatile mode, SKUs with stock in Lexos and no known location.
-        `list=overplaced` gives SKUs with more placed than Lexos reports (AC-10); it is empty in
+        (AC-9) and, in volatile mode, SKUs with stock in the ERP and no known location. It leaves out
+        inactive products, which are still found by `q` and listed without `list`.
+        `list=overplaced` gives SKUs with more placed than the ERP reports (AC-10); it is empty in
         volatile mode.
       x-roles: [admin, staff]
       parameters:
         - name: q
           in: query
-          description: Text to find in SKU code, name or barcode.
+          description: Text to find in SKU code, name or barcode. Case and accents are ignored, so `calca` finds `Calça`.
           schema: { type: string, maxLength: 100 }
         - name: list
           in: query
@@ -618,7 +621,7 @@ paths:
         `otherLocations` (AC-19). Each has its last-seen time and is marked when possibly outdated
         (AC-18). `locationUnknown` is true when no location is known.
 
-        Reads never extend a session. It works from stored data when Lexos is down (AC-12); see
+        Reads never extend a session. It works from stored data when the ERP is down (AC-12); see
         `GET /sync/status` for the age of that data.
       x-roles: [admin, staff]
       parameters:
@@ -1034,7 +1037,7 @@ paths:
     get:
       tags: [Counts]
       operationId: listSkusNotFoundInCount
-      summary: SKUs with stock in Lexos not found in this count
+      summary: SKUs with stock in the ERP not found in this count
       description: |
         FR-41. Includes SKUs recorded only at locations not visited yet.
       x-roles: [admin, staff]
@@ -1143,25 +1146,25 @@ paths:
               schema: { $ref: '#/components/schemas/SyncStatus' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         default: { $ref: '#/components/responses/Problem' }
-  /integrations/lexos:
+  /integrations/erp:
     get:
       tags: [Sync]
-      operationId: getLexosConnection
-      summary: Lexos connection state
+      operationId: getErpConnection
+      summary: ERP connection state
       description: |
         FR-23. Never returns credentials or tokens (NFR-5). The operations that connect an account are
-        deferred to M4, because they depend on Lexos facts that are not known yet.
+        deferred to M4, because they depend on facts about the first ERP, Lexos Hub, that are not known yet.
       x-roles: [admin]
       responses:
         '200':
           description: Connection state.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LexosConnection' }
+              schema: { $ref: '#/components/schemas/ErpConnection' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         default: { $ref: '#/components/responses/Problem' }
-  /integrations/lexos/sync-runs:
+  /integrations/erp/sync-runs:
     post:
       tags: [Sync]
       operationId: startSync
@@ -1182,12 +1185,12 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/KeyReused' }
         default: { $ref: '#/components/responses/Problem' }
-  /integrations/lexos/sync-runs/{syncRunId}:
+  /integrations/erp/sync-runs/{syncRunId}:
     get:
       tags: [Sync]
       operationId: getSyncRun
       summary: Progress and result of a sync
-      description: FR-27. A repeat with no change in Lexos ends with zero created and updated (AC-11).
+      description: FR-27. A repeat with no change in the ERP ends with zero created and updated (AC-11).
       x-roles: [admin]
       parameters:
         - name: syncRunId
@@ -1489,12 +1492,12 @@ components:
       properties:
         id: { type: string, format: uuid }
         code: { type: string, examples: [A03] }
-        xMm: { type: integer, description: 'Centre of the column on the floor, along X.' }
-        yMm: { type: integer, description: 'Centre of the column on the floor, along Y.' }
-        widthMm: { type: integer }
-        depthMm: { type: integer }
+        xMm: { type: integer, description: 'Centre of the column on the floor, along X. Seen from above, X points right.' }
+        yMm: { type: integer, description: 'Centre of the column on the floor, along Y. Seen from above, Y points up.' }
+        widthMm: { type: integer, description: 'Along X when `rotationDeg` is 0.' }
+        depthMm: { type: integer, description: 'Along Y when `rotationDeg` is 0.' }
         heightMm: { type: integer, description: 'Total height. Levels divide it equally.' }
-        rotationDeg: { type: integer, description: 'Counter-clockwise, seen from above.' }
+        rotationDeg: { type: integer, description: 'Around the centre, counter-clockwise, seen from above.' }
         levels:
           type: array
           description: Lowest first.
@@ -1560,7 +1563,7 @@ components:
             Opaque URL. Whether it points to the source or to a copy served by this API is decided in M4.
     Sku:
       type: object
-      required: [id, code, name, photoUrl, barcode, active, lexosUnits, needsLocation, placedUnits, unplacedUnits, overplacedUnits]
+      required: [id, code, name, photoUrl, barcode, active, erpUnits, needsLocation, placedUnits, unplacedUnits, overplacedUnits]
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
@@ -1568,19 +1571,19 @@ components:
         photoUrl: { type: [string, 'null'] }
         barcode: { type: [string, 'null'] }
         active: { type: boolean }
-        lexosUnits:
+        erpUnits:
           type: [integer, 'null']
-          description: Stock figure imported from Lexos. Null if none was imported yet.
-        needsLocation: { type: boolean, description: 'On the FR-7 list.' }
+          description: Stock figure imported from the ERP. Null if none was imported yet.
+        needsLocation: { type: boolean, description: 'On the FR-7 list. Always false for an inactive product.' }
         placedUnits: { type: [integer, 'null'], description: 'Null in volatile mode, like the two fields below.' }
         unplacedUnits:
           type: [integer, 'null']
           description: |
-            Lexos quantity minus placed quantity, or 0. 50 and 30 give 20 (AC-9). Computed by the server,
+            ERP quantity minus placed quantity, or 0. 50 and 30 give 20 (AC-9). Computed by the server,
             so the answer to Q2 can change the formula without changing clients.
         overplacedUnits:
           type: [integer, 'null']
-          description: Placed quantity above the Lexos quantity, or 0. 30 against 20 gives 10 (AC-10).
+          description: Placed quantity above the ERP quantity, or 0. 30 against 20 gives 10 (AC-10).
     SkuPage:
       type: object
       required: [items, nextCursor]
@@ -2037,16 +2040,20 @@ components:
       required: [lastSuccessfulSyncAt, stale]
       properties:
         lastSuccessfulSyncAt: { type: [string, 'null'], format: date-time }
-        stale: { type: boolean, description: 'True when the last scheduled syncs did not succeed.' }
-    LexosConnection:
+        stale: { type: boolean, description: 'True when the last syncs did not succeed, or the last success is too old.' }
+    ErpConnection:
       type: object
-      required: [state, fake, lastSuccessfulSyncAt, lastError, runningSyncId]
+      required: [state, provider, lastSuccessfulSyncAt, lastError, runningSyncId]
       properties:
         state:
           type: string
           description: '`action_required` means an administrator must connect again.'
           enum: [not_connected, connected, action_required]
-        fake: { type: boolean, description: 'True when the fake data source is in use (FR-31).' }
+        provider:
+          type: [string, 'null']
+          description: |
+            The ERP in use, or null when none is set up. `fake` is made-up data (FR-31), and `lexos_hub`
+            will follow. Others can be added, so clients must accept a value they do not know.
         lastSuccessfulSyncAt: { type: [string, 'null'], format: date-time }
         lastError:
           oneOf:
@@ -2058,8 +2065,8 @@ components:
       required: [occurredAt, code, message]
       properties:
         occurredAt: { type: string, format: date-time }
-        code: { type: string, description: 'Overstock code such as `source_unavailable`.' }
-        message: { type: string, description: 'Written by Overstock. Never raw Lexos output.' }
+        code: { type: string, description: 'Overstock code: source_unavailable, needs_administrator, invalid_data, interrupted or internal. New codes can appear.' }
+        message: { type: string, description: 'Written by Overstock. Never raw ERP output.' }
     SyncRun:
       type: object
       required: [id, status, startedAt, finishedAt, created, updated, error]

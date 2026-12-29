@@ -22,6 +22,10 @@ export const useWarehouseTimeZone = () =>
 export const formatDateTime = (time: string, timeZone: string) =>
   new Date(time).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone })
 
+/** A day such as 2027-01-13. A year typed with two digits arrives as 0027. */
+export const isDay = (value: string) =>
+  /^2\d{3}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(`${value}T00:00:00Z`))
+
 /** The instant when a day such as 2027-01-13 starts in the time zone. */
 export function startOfDay(day: string, timeZone: string) {
   const utc = Date.parse(`${day}T00:00:00Z`)

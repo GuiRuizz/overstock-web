@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { api, request } from '@/api/client'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/field'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import {
   dayAfter,
   formatDateTime,
+  isDay,
   startOfDay,
   useWarehouseTimeZone,
 } from '@/features/settings/stock-settings'
@@ -63,7 +64,7 @@ export function HistoryPage() {
     <div className="grid gap-5">
       <title>Histórico de estoque | Overstock</title>
       <h1 className="text-2xl font-semibold">Histórico de estoque</h1>
-      <Filters key={key} search={search} filtered={filtered} />
+      <Filters search={search} filtered={filtered} />
       <p role="status" className="min-h-6">
         {movements.isPending && 'Carregando o histórico…'}
       </p>
@@ -79,6 +80,14 @@ export function HistoryPage() {
   )
 }
 
+/** Without `location`, the field shows the code of the current filter. */
+const draftOf = ({ from = '', to = '', userId = '' }: HistorySearch) => ({
+  from,
+  to,
+  userId,
+  location: undefined as string | undefined,
+})
+
 function Filters({ search, filtered }: { search: HistorySearch; filtered: boolean }) {
   const navigate = route.useNavigate()
   const locations = useLocations()
@@ -88,45 +97,72 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
     queryKey: ['users', 'filter'],
     queryFn: () => request(api.GET('/users', { params: { query: { limit: 200 } } })),
   }).data?.items
-  const [errors, setErrors] = useState<{ location?: string; to?: string }>({})
+  const formRef = useRef<HTMLFormElement>(null)
+  const [errors, setErrors] = useState<{ from?: string; to?: string; location?: string }>({})
+  const [draft, setDraft] = useState(() => draftOf(search))
+  const [shown, setShown] = useState(search)
+  if (JSON.stringify(shown) !== JSON.stringify(search)) {
+    // The address changed, such as when the user goes back. The fields keep their focus.
+    setShown(search)
+    setDraft(draftOf(search))
+    setErrors({})
+  }
+  const edit = (change: Partial<typeof draft>) => setDraft({ ...draft, ...change })
   const currentCode = locations.all?.find(({ id }) => id === search.locationId)?.code
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent) {
     event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
-    const text = (name: string) => String(data.get(name)).trim() || undefined
-    const code = text('location')
-    const from = text('from')
-    const to = text('to')
-    // The code of a removed location is not known here, so its filter stays until another is typed.
-    const locationId = code ? locations.find(code)?.id : currentCode ? undefined : search.locationId
+    const from = draft.from || undefined
+    const to = draft.to || undefined
+    const code = draft.location?.trim()
+    // An untouched field keeps its filter, also when the location was removed and has no code here.
+    const locationId = code === undefined ? search.locationId : locations.find(code)?.id
+    const wrongYear = (day?: string) =>
+      day && !isDay(day) ? 'Use uma data com ano de 2000 a 2999.' : undefined
     const found = {
+      from: wrongYear(from),
+      to:
+        wrongYear(to) ??
+        (from && to && from > to ? 'O fim não pode ser antes do início.' : undefined),
       location: code && !locationId ? locations.explain(code) : undefined,
-      to: from && to && from > to ? 'O fim não pode ser antes do início.' : undefined,
     }
     setErrors(found)
-    if (found.location || found.to) {
-      form.querySelector<HTMLElement>(found.to ? '[name=to]' : '[name=location]')?.focus()
-      return
-    }
-    void navigate({ search: { skuId: search.skuId, locationId, userId: text('userId'), from, to } })
+    const first = (['from', 'to', 'location'] as const).find((name) => found[name])
+    if (first) return formRef.current?.querySelector<HTMLElement>(`[name=${first}]`)?.focus()
+    void navigate({
+      search: { skuId: search.skuId, locationId, userId: draft.userId || undefined, from, to },
+    })
   }
 
   return (
     <form
+      ref={formRef}
       aria-label="Filtros"
       noValidate
       onSubmit={submit}
       className="bg-background grid items-start gap-4 rounded-sm border p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
-      <Field label="De" name="from" type="date" defaultValue={search.from} />
-      <Field label="Até" name="to" type="date" defaultValue={search.to} error={errors.to} />
+      <Field
+        label="De"
+        name="from"
+        type="date"
+        value={draft.from}
+        onChange={(event) => edit({ from: event.target.value })}
+        error={errors.from}
+      />
+      <Field
+        label="Até"
+        name="to"
+        type="date"
+        value={draft.to}
+        onChange={(event) => edit({ to: event.target.value })}
+        error={errors.to}
+      />
       <LocationField
-        key={currentCode}
         label="Localização"
         name="location"
-        defaultValue={currentCode}
+        value={draft.location ?? currentCode ?? ''}
+        onChange={(event) => edit({ location: event.target.value })}
         error={errors.location}
       />
       <div className="grid gap-1.5">
@@ -134,10 +170,9 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
           Quem
         </label>
         <select
-          key={users ? 'loaded' : 'loading'}
           id="history-user"
-          name="userId"
-          defaultValue={search.userId ?? ''}
+          value={draft.userId}
+          onChange={(event) => edit({ userId: event.target.value })}
           className="border-input bg-background min-h-10 w-full rounded-sm border px-3 py-2"
         >
           <option value="">Todos</option>
@@ -163,7 +198,12 @@ function Filters({ search, filtered }: { search: HistorySearch; filtered: boolea
           </p>
         )}
         {filtered && (
-          <Link to="/historico" className="text-primary underline underline-offset-4">
+          <Link
+            to="/historico"
+            // This link goes away with the filters.
+            onClick={() => formRef.current?.querySelector<HTMLElement>('[type=submit]')?.focus()}
+            className="text-primary underline underline-offset-4"
+          >
             Limpar filtros
           </Link>
         )}
