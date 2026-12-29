@@ -12,7 +12,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "api:generate": "openapi-typescript contract/openapi.yaml -o src/api/schema.d.ts",
-    "build": "vite build"
+    "build": "vite build",
+    "build:app-viewer": "vite build --config vite.app-viewer.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

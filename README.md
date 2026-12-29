@@ -26,10 +26,17 @@ Sign in with an administrator account. `overstock-api` has a server command that
 | `npm test` | Vitest, with a single worker |
 | `npm run api:generate` | Regenerates `src/api/schema.d.ts` from the contract |
 | `npm run build` | Production build in `dist/` |
+| `npm run build:app-viewer` | The 3D view for the app, as one offline page, in `dist-app-viewer/` |
 
 Tests use a mock of the API in `src/test/`, typed from the contract. ESLint keeps it out of application code, and CI checks that the bundle does not contain it.
 
 CI runs all of them, fails if the generated client is out of date, and fails on `npm audit` advisories of high or critical severity, development dependencies included.
+
+## 3D view in the app
+
+`overstock-app` shows the same 3D view, inside a WebView. `src/app-viewer/` is its page. CI builds it and keeps it as the artifact `app-viewer`. To update the app, copy `index.html` from the artifact of a build on `main` to the app, as its README explains.
+
+The app calls `showFloor(scene)` and `lookAtFloor(fromAbove)`. The page answers `ready` or `failed` through the channel `Overstock`. It has no network access and never receives the session token.
 
 ## API contract
 
