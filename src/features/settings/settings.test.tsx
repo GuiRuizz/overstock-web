@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import type { components } from '@/api/schema'
-import { at, problem, server, settings } from '@/test/api-mock'
+import { at, count, problem, server, settings } from '@/test/api-mock'
 import { renderApp } from '@/test/render-app'
 
 // Far behind the warehouse, so a date shown in the browser's time zone would be a day early.
@@ -56,7 +56,7 @@ test.each([
   const reminder = await screen.findByRole('complementary', { name: 'Lembrete de contagem' })
   expect(reminder).toHaveTextContent(text)
   await user.click(screen.getByRole('link', { name: 'Ver detalhes' }))
-  expect(await screen.findByRole('heading', { name: 'Configurações de estoque' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Contagens' })).toBeInTheDocument()
 })
 
 test.each([
@@ -138,6 +138,38 @@ test('says when there is nothing to save', async () => {
   await save()
   expect(screen.getByText('Não há alterações para salvar.')).toBeInTheDocument()
   expect(sent).toEqual([])
+})
+
+test('a refused change to fixed leads to the full count', async () => {
+  const sent = recordPatches(() => problem(409, 'full_count_required'))
+  const bodies: unknown[] = []
+  server.use(
+    http.post(at('/counts'), async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ ...count, withQuantities: true }, { status: 201 })
+    }),
+  )
+  const { user, save } = await open()
+  await user.click(screen.getByRole('radio', { name: /Fixo/ }))
+  await save()
+  await user.click(await screen.findByRole('button', { name: 'Iniciar contagem completa' }))
+  expect(screen.getByRole('radio', { name: /Completa, com quantidades/ })).toBeChecked()
+  await user.click(screen.getByRole('button', { name: 'Iniciar contagem' }))
+  expect(await screen.findByRole('heading', { name: /Contagem de/ })).toBeInTheDocument()
+  expect(bodies).toEqual([{ withQuantities: true }])
+  // Starting the count must not send the settings form again.
+  expect(sent).toHaveLength(1)
+})
+
+test('a change refused by an open count links to it', async () => {
+  recordPatches(() => problem(409, 'count_in_progress', { countId: count.id }))
+  const { user, save } = await open()
+  await user.click(screen.getByRole('radio', { name: /Fixo/ }))
+  await save()
+  expect(await screen.findByRole('link', { name: 'Ver a contagem em andamento' })).toHaveAttribute(
+    'href',
+    `/contagens/${count.id}`,
+  )
 })
 
 test.each([
