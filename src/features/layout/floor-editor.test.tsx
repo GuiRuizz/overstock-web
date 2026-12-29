@@ -109,6 +109,27 @@ test('a rack dragged in lands where it was dropped, on the grid', async () => {
   expect(created[0]).toMatchObject({ xMm: 4950, yMm: 3050, widthMm: 2700, levelCount: 3 })
 })
 
+test('pastes a copy under the mouse, or beside the original', async () => {
+  const { user } = await openEditor()
+  act(() => fake.handlers!.onSelect(a1.id))
+  await user.keyboard('{Control>}c{/Control}')
+  expect(await screen.findByText(/Coluna A01 copiada/)).toBeInTheDocument()
+
+  fireEvent.pointerMove(screen.getByRole('img', { name: /Armazém em 3D/ }))
+  await user.keyboard('{Control>}v{/Control}')
+  expect(await screen.findByText('Coluna A02 criada.')).toBeInTheDocument()
+  expect(created[0]).toMatchObject({ xMm: 4950, yMm: 3050, widthMm: 2700, levelCount: 3 })
+
+  // That spot is taken now, so the next one goes beside it.
+  await user.keyboard('{Control>}v{/Control}')
+  expect(await screen.findByText('Coluna A03 criada.')).toBeInTheDocument()
+  expect(created[1]).toMatchObject({ xMm: 7650, yMm: 3050 })
+
+  await user.click(screen.getByRole('button', { name: 'Mudar medidas' }))
+  await user.keyboard('{Control>}v{/Control}')
+  expect(created).toHaveLength(2)
+})
+
 test('two quick moves are sent in order, each with the version of the one before', async () => {
   const sent: unknown[] = []
   server.use(

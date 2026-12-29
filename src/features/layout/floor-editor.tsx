@@ -45,6 +45,9 @@ export function FloorEditor(props: Props) {
   const container = useRef<HTMLDivElement>(null)
   const viewer = useRef<Viewer>(null)
   const dragged = useRef<Model>(null)
+  const copied = useRef<Rack>(null)
+  /** Where the mouse is over the drawing. */
+  const pointer = useRef<{ x: number; y: number }>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const reloadLayout = useReloadLayout()
   const place = usePlaceColumn()
@@ -87,6 +90,38 @@ export function FloorEditor(props: Props) {
     const { xMm, yMm, rotationDeg } = snap({ ...rack, ...change }, floor)
     place.mutate({ id: rack.id, place: { xMm, yMm, rotationDeg } })
   }
+
+  function paste(rack: Rack) {
+    const at = pointer.current && viewer.current?.floorPoint(pointer.current.x, pointer.current.y)
+    const under = at && { ...rack, ...at }
+    const spot =
+      under && !isOutside({ ...under, widthMm: 0, depthMm: 0 }, floor) ? snap(under, floor) : null
+    const free = spot && !racks.some((other) => overlaps(spot, other))
+    const target = free ? spot : spotForCopy(rack, floor, columns)
+    // The next copy goes beside this one, so pasting again and again builds a row.
+    if (target && !create.isPending) copied.current = { ...rack, ...target }
+    add(rack, target)
+  }
+
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.repeat) return
+    // Text fields and dialogs keep the usual copy and paste, and so does selected text.
+    if (event.target instanceof Element && event.target.closest('input, textarea, select')) return
+    if (document.querySelector('[role=dialog]') || window.getSelection()?.toString()) return
+    const key = event.key.toLowerCase()
+    if (key === 'c' && selected) {
+      copied.current = selected
+      onNotice(`Coluna ${selected.code} copiada. Aponte para o piso e use Ctrl+V para colar.`)
+    } else if (key === 'v' && copied.current) {
+      event.preventDefault()
+      paste(copied.current)
+    }
+  })
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleKey(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
 
   const handleSelect = useEffectEvent(onSelect)
   const handleMove = useEffectEvent((id: string, xMm: number, yMm: number) => {
@@ -193,6 +228,12 @@ export function FloorEditor(props: Props) {
               ref={container}
               role="img"
               aria-label="Armazém em 3D. A tabela abaixo lista as mesmas colunas."
+              onPointerMove={(event) => {
+                pointer.current = { x: event.clientX, y: event.clientY }
+              }}
+              onPointerLeave={() => {
+                pointer.current = null
+              }}
               onDragOver={(event) => {
                 const rack = rackUnder(event)
                 if (!rack) return
@@ -219,6 +260,7 @@ export function FloorEditor(props: Props) {
               </Button>
               <p className="text-muted-foreground text-sm">
                 Arraste a estante para mover e o piso para girar. A roda do mouse aproxima.
+                Ctrl+C copia a estante selecionada e Ctrl+V cola.
               </p>
             </div>
           </div>
