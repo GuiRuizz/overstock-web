@@ -13,6 +13,7 @@ const screens = [
 ] as const
 
 export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
+  const shown = screens.filter(({ to }) => user.role === 'admin' || to === '/contagens')
   return (
     <>
       <header className="on-primary bg-primary text-primary-foreground">
@@ -25,7 +26,7 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
           <p className="text-xl font-semibold">Overstock</p>
           <nav aria-label="Principal" className="flex flex-1 flex-wrap gap-x-5">
-            {screens.map(({ to, label }) => (
+            {shown.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
