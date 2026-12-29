@@ -1,0 +1,37 @@
+import { Link, Outlet } from '@tanstack/react-router'
+import type { components } from '@/api/schema'
+import { SignOutButton } from '@/features/session/sign-out-button'
+
+export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
+  return (
+    <>
+      <header className="on-primary bg-primary text-primary-foreground">
+        <a
+          href="#content"
+          className="bg-background text-foreground sr-only z-10 p-3 focus:not-sr-only focus:absolute"
+        >
+          Pular para o conteúdo
+        </a>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-2">
+          <p className="text-xl font-semibold">Overstock</p>
+          <nav aria-label="Principal" className="flex-1">
+            <Link
+              to="/usuarios"
+              className="inline-block border-b-4 border-transparent px-1 py-2 font-medium aria-[current=page]:border-beam"
+            >
+              Usuários
+            </Link>
+          </nav>
+          <p className="text-right text-sm">
+            <span className="block font-medium">{user.displayName}</span>
+            <span className="block">{user.warehouse.name}</span>
+          </p>
+          <SignOutButton />
+        </div>
+      </header>
+      <main id="content" tabIndex={-1} className="mx-auto max-w-6xl p-6 outline-none">
+        <Outlet />
+      </main>
+    </>
+  )
+}

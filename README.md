@@ -15,6 +15,8 @@ npm run dev
 
 Open http://localhost:5174. The dev server sends `/api` to `overstock-api` at http://localhost:8090, so the web and the API share one address, as the session cookie requires. In production, a reverse proxy or the API itself must do the same. Use Chrome, Edge or Firefox locally: Safari does not keep `Secure` cookies on `http://localhost`.
 
+Sign in with an administrator account. `overstock-api` has a server command that creates the first one.
+
 ## Checks
 
 | Command | Does |
@@ -24,6 +26,8 @@ Open http://localhost:5174. The dev server sends `/api` to `overstock-api` at ht
 | `npm test` | Vitest, with a single worker |
 | `npm run api:generate` | Regenerates `src/api/schema.d.ts` from the contract |
 | `npm run build` | Production build in `dist/` |
+
+Tests use a mock of the API in `src/test/`, typed from the contract. ESLint keeps it out of application code, and CI checks that the bundle does not contain it.
 
 CI runs all of them, fails if the generated client is out of date, and fails on `npm audit` advisories of high or critical severity, development dependencies included.
 

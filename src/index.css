@@ -1,1 +1,43 @@
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
 @import 'tailwindcss';
+
+/* Colors come from pallet racking: blue uprights, orange beams, a pale concrete floor. */
+@theme {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --color-background: #ffffff;
+  --color-foreground: #16212c;
+  --color-muted: #edf1f4;
+  --color-muted-foreground: #4c5b69;
+  --color-primary: #173a5e;
+  --color-primary-foreground: #ffffff;
+  --color-destructive: #b3261e;
+  --color-border: #cdd5dc;
+  --color-input: #6f7e8b;
+  --color-ring: #1d6fd1;
+  --color-beam: #f28c28;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-muted text-foreground text-base;
+  }
+
+  :focus-visible {
+    @apply outline-ring outline-2 outline-offset-2;
+  }
+
+  /* The blue ring does not stand out against the blue header. */
+  .on-primary :focus-visible {
+    @apply outline-beam;
+  }
+
+  button:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
