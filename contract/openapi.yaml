@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 2.5.0
+  version: 2.6.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -35,6 +35,11 @@ info:
     An administrator or stock staff only ever reaches their own company: records of another one answer
     404. The single superadmin registers companies, manages their users and answers their support
     messages. The superadmin belongs to no company, and cannot reach the stock, orders or counts of one. Usernames are unique across all companies.
+
+    **Features (FR-54).** The superadmin turns features on and off for each company, separately on the
+    web and in the app. Operations of a feature name it in `x-feature`, and answer 403
+    `feature_disabled` while it is off on the platform that the user signed in on. Clients show only
+    the `features` of the current user. Turning a feature off deletes nothing.
 
     **Retries.** Every POST that changes data, except sign-in and sign-out, needs an `Idempotency-Key`
     header (NFR-4). Repeating the request with the same key and body returns the first successful
@@ -290,9 +295,10 @@ paths:
     patch:
       tags: [Companies]
       operationId: updateCompany
-      summary: Rename, activate or deactivate a company
+      summary: Rename, activate or deactivate a company, or choose its features
       description: |
-        FR-48. Deactivating ends every session of the company, and nobody from it can sign in until it is
+        FR-48, FR-54. `features` replaces both lists. 400 `not_on_platform` for one that the platform does not have.
+        Deactivating ends every session of the company, and nobody from it can sign in until it is
         active again. Its data stays. 409 `company_name_taken` or `version_conflict`.
       x-roles: [superadmin]
       parameters:
@@ -1013,6 +1019,7 @@ paths:
 
         Both modes: 409 `location_removed`.
       x-roles: [admin, staff]
+      x-feature: moves
       parameters:
         - $ref: '#/components/parameters/PlacementId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1040,6 +1047,7 @@ paths:
       summary: Stock history, newest first
       description: FR-33. Read-only. No operation edits or deletes a record. Quantities can be unknown.
       x-roles: [admin]
+      x-feature: history
       parameters:
         - name: skuId
           in: query
@@ -1078,6 +1086,7 @@ paths:
       summary: List orders or find one by number
       description: FR-11, FR-26. Oldest first.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - name: status
           in: query
@@ -1122,6 +1131,7 @@ paths:
         Reads never extend a session. It works from stored data when the ERP is down (AC-12); see
         `GET /sync/status` for the age of that data.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
       responses:
@@ -1141,6 +1151,7 @@ paths:
         Units already picked in an earlier session stay picked. 409
         `order_being_picked`, `picker_busy` (with `orderId` of the other order) or `order_not_open`.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1158,6 +1169,7 @@ paths:
       summary: Look again for missing units
       description: FR-18, FR-20. Reserves stock that became available after the start. No effect in volatile mode.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1178,6 +1190,7 @@ paths:
         FR-20. Ends the reservation and makes the order open again. Units already picked stay picked. The
         picker who holds the session, or any administrator.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1200,6 +1213,7 @@ paths:
         unless `acceptMissing` is true. 409
         `returns_pending` while picked units must be put back.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1239,6 +1253,7 @@ paths:
         409 `session_expired`, `order_cancelled` (FR-30) or `units_exceed_line`. 400 if a location is
         missing in fixed mode.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1272,6 +1287,7 @@ paths:
         Volatile mode: changes no quantity. The last-seen time goes back to what it was before the pick,
         unless it was renewed since.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - name: pickId
@@ -1306,6 +1322,7 @@ paths:
 
         409 `not_reserved_here` (fixed mode), `not_recorded_here` (volatile mode) or `location_removed`.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1333,6 +1350,7 @@ paths:
         To any location, which renews the last-seen time. Fixed mode adds them as loose units; volatile
         mode changes no quantity. 409 `units_exceed_return` or `location_removed`.
       x-roles: [admin, staff]
+      x-feature: orders
       parameters:
         - $ref: '#/components/parameters/OrderId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1409,6 +1427,7 @@ paths:
       description: |
         FR-40, FR-43.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -1429,6 +1448,7 @@ paths:
         `count_in_progress` with `countId` if there is one already. 409 `mode_not_volatile` in fixed mode.
         `withQuantities` is the full count needed before changing to fixed mode.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1455,6 +1475,7 @@ paths:
       description: |
         FR-40. Pausing needs no call: the count stays open and anyone can continue it.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
       responses:
@@ -1474,6 +1495,7 @@ paths:
       description: |
         FR-40, FR-41. All in one response. `visited=false` gives what is still to do.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
         - name: visited
@@ -1507,6 +1529,7 @@ paths:
 
         Also 409 `count_closed` or `location_removed`.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
         - name: locationId
@@ -1539,6 +1562,7 @@ paths:
       description: |
         FR-41. Includes SKUs recorded only at locations not visited yet.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
         - $ref: '#/components/parameters/Limit'
@@ -1562,6 +1586,7 @@ paths:
         with stock were not found, unless `acceptIncomplete` is true. Locations not visited keep their
         last-seen times. 409 `count_closed` if it is not open.
       x-roles: [admin, staff]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1591,6 +1616,7 @@ paths:
         For a count started by mistake. The due date does not move. Locations already finished stay as recorded.
         409 `count_closed` if it is not open.
       x-roles: [admin]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1615,6 +1641,7 @@ paths:
         FR-43. 409 `count_not_completed` before completion or after cancellation. The interval is never
         changed automatically.
       x-roles: [admin]
+      x-feature: counts
       parameters:
         - $ref: '#/components/parameters/CountId'
       responses:
@@ -1822,7 +1849,8 @@ components:
     Forbidden:
       description: |
         Not allowed. Code `role_not_allowed`, `not_session_owner` when another picker holds the order, or
-        `company_inactive` at sign-in.
+        `company_inactive` at sign-in. `feature_disabled` when the superadmin turned the feature off for the
+        company on this platform.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1950,10 +1978,34 @@ components:
         token: { type: [string, 'null'], description: 'Null for the web.' }
         expiresAt: { type: string, format: date-time }
         user: { $ref: '#/components/schemas/CurrentUser' }
+    Feature:
+      type: string
+      description: |
+        A part of the system that can be turned off for a company. The web has `orders`, `counts`, `moves`
+        and `history`. The app has `orders`, `counts` and `barcode`, which is reading codes with the camera.
+      enum: [orders, counts, moves, history, barcode]
+      x-enum-varnames: [FeatureOrders, FeatureCounts, FeatureMoves, FeatureHistory, FeatureBarcode]
+    CompanyFeatures:
+      type: object
+      description: The features that are on, for each platform.
+      required: [web, app]
+      properties:
+        web:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/Feature' }
+        app:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/Feature' }
     CurrentUser:
       type: object
-      required: [id, username, displayName, role, warehouse]
+      required: [id, username, displayName, role, warehouse, features]
       properties:
+        features:
+          type: array
+          description: What the company can use on the platform of this session. Empty for the superadmin.
+          items: { $ref: '#/components/schemas/Feature' }
         id: { type: string, format: uuid }
         username: { type: string }
         displayName: { type: string }
@@ -2008,8 +2060,9 @@ components:
 
     Company:
       type: object
-      required: [id, name, active, version, awaitingReply, lastMessageAt, unreadMessages]
+      required: [id, name, active, version, awaitingReply, lastMessageAt, unreadMessages, features]
       properties:
+        features: { $ref: '#/components/schemas/CompanyFeatures' }
         id: { type: string, format: uuid }
         name: { type: string }
         active: { type: boolean }
@@ -2037,6 +2090,7 @@ components:
         version: { type: integer, minimum: 1 }
         name: { type: string, minLength: 1, maxLength: 100 }
         active: { type: boolean }
+        features: { $ref: '#/components/schemas/CompanyFeatures' }
     CompanyPage:
       type: object
       required: [items, nextCursor]

@@ -11,6 +11,7 @@ import {
   NewCompanyDialog,
   RenameCompanyDialog,
 } from './company-dialogs'
+import { CompanyFeaturesDialog } from './features-dialog'
 
 export function CompaniesPage() {
   const companies = useCompanies()
@@ -39,6 +40,7 @@ export function CompaniesPage() {
                 <th scope="col">Nome</th>
                 <th scope="col">Situação</th>
                 <th scope="col">Usuários</th>
+                <th scope="col">Recursos</th>
                 <th scope="col">Suporte</th>
                 <th scope="col">
                   <span className="sr-only">Ações</span>
@@ -67,6 +69,9 @@ export function CompaniesPage() {
                     >
                       Gerenciar
                     </Link>
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <CompanyFeaturesDialog company={company} onSaved={setNotice} />
                   </td>
                   <td>
                     <Link

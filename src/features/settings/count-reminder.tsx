@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { TriangleAlertIcon } from 'lucide-react'
+import { useFeature } from '@/features/session/features'
 import { formatDueDate, useStockSettings } from './stock-settings'
 
 /** Reminds of a count that is due today or late (FR-37). The settings screen reports load failures. */
 export function CountReminder() {
   const schedule = useStockSettings().data?.schedule
+  const countsOn = useFeature('counts')
+  if (!countsOn) return null
   if (schedule?.status !== 'due_today' && schedule?.status !== 'overdue') return null
   return (
     <aside aria-label="Lembrete de contagem" className="bg-notice border-beam border-b">

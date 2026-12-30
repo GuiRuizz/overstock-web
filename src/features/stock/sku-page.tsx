@@ -1,6 +1,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { LoadError } from '@/components/load-error'
+import { useFeature } from '@/features/session/features'
 import { PlaceDialog } from './place-dialog'
 import { PlacementsTable } from './placements-table'
 import { formatUnits } from './quantity'
@@ -10,6 +11,7 @@ const route = getRouteApi('/produtos/$skuId')
 
 export function SkuPage() {
   const { skuId } = route.useParams()
+  const historyOn = useFeature('history')
   const detail = useSku(skuId)
   const [notice, setNotice] = useState('')
   const { sku, placements } = detail.data ?? {}
@@ -34,13 +36,15 @@ export function SkuPage() {
           ) : (
             <PlacementsTable placements={placements} rows="locations" onSaved={setNotice} />
           )}
-          <Link
-            to="/historico"
-            search={{ skuId }}
-            className="text-primary justify-self-start underline underline-offset-4"
-          >
-            Ver histórico do produto
-          </Link>
+          {historyOn && (
+            <Link
+              to="/historico"
+              search={{ skuId }}
+              className="text-primary justify-self-start underline underline-offset-4"
+            >
+              Ver histórico do produto
+            </Link>
+          )}
         </>
       )}
     </div>

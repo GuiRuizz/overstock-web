@@ -10,6 +10,7 @@ import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
 import { OpenCountLink } from '@/features/counts/open-count-link'
 import { StartCountDialog } from '@/features/counts/start-count-dialog'
+import { useFeature } from '@/features/session/features'
 import { NextCount } from './next-count'
 import { settingsKey, useStockSettings } from './stock-settings'
 
@@ -45,6 +46,7 @@ type Edits = { base: Settings; mode?: Mode; interval: string }
 
 function SettingsForm({ settings }: { settings: Settings }) {
   const queryClient = useQueryClient()
+  const countsOn = useFeature('counts')
   // Without edits the form follows the server. With them, it keeps the version the user started from.
   const [edits, setEdits] = useState<Edits | null>(null)
   const { base, mode, interval } = edits ?? {
@@ -199,7 +201,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
               Descartar minha edição e ver os dados atuais
             </Button>
           )}
-          {problemCode(save.error) === 'full_count_required' && (
+          {countsOn && problemCode(save.error) === 'full_count_required' && (
             <StartCountDialog
               full
               trigger={<Button variant="outline">Iniciar contagem completa</Button>}

@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { CalendarClockIcon, TriangleAlertIcon } from 'lucide-react'
 import type { components } from '@/api/schema'
+import { useFeature } from '@/features/session/features'
 import { formatDueDate } from './stock-settings'
 
 type Props = { settings: components['schemas']['StockSettings'] }
 
 /** When the next count is due, and whether it is late (FR-37). Nothing in fixed mode. */
 export function NextCount({ settings: { schedule, openCountId, timeZone } }: Props) {
+  const countsOn = useFeature('counts')
   if (!schedule) return null
   const due = formatDueDate(schedule)
   const late = schedule.status === 'overdue'
@@ -30,7 +32,7 @@ export function NextCount({ settings: { schedule, openCountId, timeZone } }: Pro
             ? `Última contagem concluída em ${new Date(schedule.lastCompletedAt).toLocaleDateString('pt-BR', { timeZone })}.`
             : 'Nenhuma contagem concluída ainda.'}
           {late && ' Os pedidos podem ser separados normalmente.'}
-          {openCountId && (
+          {countsOn && openCountId && (
             <>
               {' '}
               <Link

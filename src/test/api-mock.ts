@@ -13,6 +13,7 @@ export const admin: Schemas['CurrentUser'] = {
   displayName: 'Ana Souza',
   role: 'admin',
   warehouse: { id: '00000000-0000-4000-8000-0000000000aa', name: 'mock-warehouse' },
+  features: ['orders', 'counts', 'moves', 'history'],
 }
 
 const createdAt = '2027-01-05T12:00:00Z'

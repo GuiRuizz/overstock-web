@@ -9,6 +9,8 @@ const byCode: Record<string, string> = {
     'Esta empresa já tem estantes, contagens, movimentações ou mensagens, por isso não pode ser excluída. Desative a empresa: ninguém dela poderá entrar, e os dados são mantidos.',
   company_inactive:
     'O acesso da sua empresa está desativado. Fale com o responsável pelo Overstock.',
+  feature_disabled:
+    'Este recurso está desligado para a sua empresa na web. Fale com o responsável pelo Overstock.',
   last_admin:
     'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outra conta de administrador.',
   version_conflict:

@@ -16,6 +16,7 @@ import { ErrorAlert } from './components/error-alert'
 import { Button } from './components/ui/button'
 import { CompaniesPage } from './features/companies/companies-page'
 import { LayoutPage } from './features/layout/layout-page'
+import { isPageOn } from './features/session/features'
 import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
 import { SettingsPage } from './features/settings/settings-page'
@@ -33,14 +34,14 @@ import type { SkuFilter } from './features/stock/stock'
 import { CompanySupportPage, SupportPage } from './features/support/support-page'
 import { CompanyUsersPage, UsersPage } from './features/users/users-page'
 
-/** Each role has its own pages. The API refuses everything else, so other addresses lead to the first. */
+/** Each role has its own pages. The API refuses everything else, so other addresses lead to the first that is on. */
 const pagesOf: Record<
   components['schemas']['AccountRole'],
-  { allowed: RegExp; first: '/empresas' | '/usuarios' | '/contagens' }
+  { allowed: RegExp; first: ('/empresas' | '/usuarios' | '/contagens' | '/pedidos')[] }
 > = {
-  superadmin: { allowed: /^\/(empresas|suporte)(\/|$)/, first: '/empresas' },
-  admin: { allowed: /^\/(?!empresas(\/|$)|suporte\/.)/, first: '/usuarios' },
-  staff: { allowed: /^\/(contagens|pedidos)(\/|$)/, first: '/contagens' },
+  superadmin: { allowed: /^\/(empresas|suporte)(\/|$)/, first: ['/empresas'] },
+  admin: { allowed: /^\/(?!empresas(\/|$)|suporte\/.)/, first: ['/usuarios'] },
+  staff: { allowed: /^\/(contagens|pedidos)(\/|$)/, first: ['/contagens', '/pedidos'] },
 }
 
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
@@ -82,7 +83,19 @@ function Root() {
   const { user, expired } = session.data
   if (!user) return <LoginScreen expired={expired} />
   const pages = pagesOf[user.role] ?? pagesOf.staff
-  if (!pages.allowed.test(pathname)) return <Navigate to={pages.first} replace />
+  const first = pages.first.find((page) => isPageOn(user.features, page))
+  if (!first) {
+    return (
+      <AppShell key={user.id} user={user}>
+        <title>Overstock</title>
+        <h1>Nenhum recurso ligado na web</h1>
+        <p className="mt-4">Use o aplicativo no celular, ou fale com o administrador da sua empresa.</p>
+      </AppShell>
+    )
+  }
+  if (!pages.allowed.test(pathname) || !isPageOn(user.features, pathname)) {
+    return <Navigate to={first} replace />
+  }
   return <AppShell key={user.id} user={user} />
 }
 

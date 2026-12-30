@@ -13,6 +13,7 @@ const superadmin: Schemas['CurrentUser'] = {
   displayName: 'Gui Reis',
   role: 'superadmin',
   warehouse: { id: '00000000-0000-0000-0000-000000000000', name: 'Overstock' },
+  features: [],
 }
 const company = (id: string, extra: Partial<Schemas['Company']> = {}): Schemas['Company'] => ({
   id,
@@ -22,6 +23,7 @@ const company = (id: string, extra: Partial<Schemas['Company']> = {}): Schemas['
   awaitingReply: false,
   lastMessageAt: null,
   unreadMessages: 0,
+  features: { web: ['orders', 'counts', 'moves', 'history'], app: ['orders', 'counts', 'barcode'] },
   ...extra,
 })
 const message = (id: string, extra: Partial<Schemas['SupportMessage']> = {}) => ({
