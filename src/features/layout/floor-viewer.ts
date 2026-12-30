@@ -43,13 +43,12 @@ export type Handlers = {
 }
 
 const colors = {
-  post: new Color('#112035'),
   beam: new Color('#005bfc'),
   board: new Color('#c9dcff'),
   selected: new Color('#ffb020'),
   problem: new Color('#c0261c'),
 }
-/** What is around the racks to find, in each appearance. */
+/** The colors that change with the appearance. */
 const surroundings = {
   light: {
     background: new Color('#e3edff'),
@@ -57,6 +56,7 @@ const surroundings = {
     line: new Color('#c9dcff'),
     wall: new Color('#8fa3c2'),
     quiet: new Color('#c3cede'),
+    post: new Color('#112035'),
   },
   dark: {
     background: new Color('#0f1a2e'),
@@ -64,6 +64,7 @@ const surroundings = {
     line: new Color('#2c4068'),
     wall: new Color('#3d5278'),
     quiet: new Color('#5b7099'),
+    post: new Color('#8fa3c2'),
   },
 }
 const up = new Vector3(0, 1, 0)
@@ -308,7 +309,7 @@ export function createFloorViewer(container: HTMLElement, handlers?: Handlers) {
       const post = Math.min(0.08, width / 4, depth / 4)
       const x = (width - post) / 2
       const z = (depth - post) / 2
-      const postColor = rack.id === selectedId ? colors.selected : colors.post
+      const postColor = rack.id === selectedId ? colors.selected : around.post
       for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
         part(postColor, sx * x, height / 2, sz * z, post, height, post)
       }

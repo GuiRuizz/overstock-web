@@ -9,7 +9,8 @@ import {
   WarehouseIcon,
 } from 'lucide-react'
 import type { components } from '@/api/schema'
-import logo from '@/assets/logo.png'
+import { Logo } from '@/components/logo'
+import { ThemeMenu } from '@/features/appearance/theme-menu'
 import { SignOutButton } from '@/features/session/sign-out-button'
 import { CountReminder } from '@/features/settings/count-reminder'
 
@@ -37,7 +38,7 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
         >
           Pular para o conteúdo
         </a>
-        <img src={logo} alt="Overstock" width={665} height={120} className="h-7 w-auto lg:mt-2 lg:h-9 lg:self-start" />
+        <Logo alt="Overstock" className="h-7 lg:mt-2 lg:h-9 lg:self-start" />
         <nav
           aria-label="Principal"
           className="bg-background fixed inset-x-0 bottom-0 z-40 flex justify-around overflow-x-auto border-t pb-[env(safe-area-inset-bottom)] lg:static lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:pb-0"
@@ -46,18 +47,19 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
             <Link
               key={to}
               to={to}
-              className="text-muted-foreground hover:text-foreground lg:hover:bg-muted aria-[current=page]:text-primary lg:aria-[current=page]:bg-primary flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold -outline-offset-2! lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:outline-offset-2! lg:aria-[current=page]:text-white"
+              className="text-muted-foreground hover:text-foreground lg:hover:bg-muted aria-[current=page]:text-primary lg:aria-[current=page]:bg-button flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold -outline-offset-2! lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:outline-offset-2! lg:aria-[current=page]:text-white"
             >
               <Icon aria-hidden className="size-5 shrink-0" />
               {label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-3 lg:mt-auto lg:ml-0 lg:justify-between lg:border-t lg:pt-4">
-          <p className="min-w-0 text-right text-sm lg:text-left">
+        <div className="ml-auto flex flex-wrap max-sm:w-full items-center justify-end gap-3 lg:mt-auto lg:ml-0 lg:justify-between lg:border-t lg:pt-4">
+          <p className="min-w-0 text-right text-sm max-sm:grow max-sm:text-left lg:basis-full lg:text-left">
             <span className="block font-semibold break-words">{user.displayName}</span>
             <span className="text-muted-foreground block break-words">{user.warehouse.name}</span>
           </p>
+          <ThemeMenu />
           <SignOutButton />
         </div>
       </header>

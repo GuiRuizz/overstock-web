@@ -9,7 +9,7 @@ export function CountReminder() {
   return (
     <aside aria-label="Lembrete de contagem" className="bg-notice border-beam border-b">
       <p className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5 font-semibold sm:px-6 lg:px-10">
-        <TriangleAlertIcon aria-hidden className="size-5 shrink-0 text-[#9a5b00]" />
+        <TriangleAlertIcon aria-hidden className="size-5 shrink-0 text-[#9a5b00] dark:text-beam" />
         {schedule.status === 'due_today'
           ? 'Hoje é dia de contagem.'
           : `A contagem está atrasada: venceu em ${formatDueDate(schedule)}.`}

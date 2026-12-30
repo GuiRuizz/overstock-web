@@ -1,6 +1,8 @@
 @import '@fontsource-variable/figtree/wght.css';
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* Colors come from the logo: vivid blue, cobalt and night. Amber is only for selection and notices. */
 @theme {
   --font-sans: 'Figtree Variable', system-ui, sans-serif;
@@ -9,7 +11,9 @@
   --color-muted: #f2f6fd;
   --color-muted-foreground: #4f5f78;
   --color-primary: #005bfc;
-  --color-primary-foreground: #ffffff;
+  /* Behind white text. In the dark, the primary color is too light for that. */
+  --color-button: #005bfc;
+  --color-button-hover: #0039ab;
   --color-primary-soft: #e3edff;
   --color-cobalt: #0039ab;
   --color-destructive: #c0261c;
@@ -20,6 +24,32 @@
   --color-notice: #fff1d3;
   --color-success: #0f6b41;
   --color-success-soft: #dcf5e8;
+}
+
+/* Also when the system is dark and the person chose light. */
+:root {
+  color-scheme: light;
+}
+
+/* The same colors as the dark mode of the app. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #131f35;
+  --color-foreground: #e8eef9;
+  --color-muted: #0b1424;
+  --color-muted-foreground: #a3b1c9;
+  --color-primary: #7aadff;
+  --color-button: #1a66ff;
+  --color-button-hover: #0f52db;
+  --color-primary-soft: #1b3156;
+  --color-cobalt: #b5d0ff;
+  --color-destructive: #ff8f85;
+  --color-border: #263550;
+  --color-input: #6f81a0;
+  --color-ring: #7aadff;
+  --color-notice: #43330f;
+  --color-success: #7fddb0;
+  --color-success-soft: #123a2b;
 }
 
 /* Relative, so hidden text for screen readers inside a scrolling table does not widen the page. */
