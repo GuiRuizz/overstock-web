@@ -279,7 +279,7 @@ function Line({ order, line, mine, onDone }: LineProps) {
       {active && line.missingUnits > 0 && !line.unresolved && (
         <div className="notice grid justify-items-start gap-2">
           <p>
-            Faltam {formatUnits(line.missingUnits)}: não há mais unidades livres registradas no
+            {line.missingUnits === 1 ? 'Falta' : 'Faltam'} {formatUnits(line.missingUnits)}: não há mais unidades livres registradas no
             armazém.
           </p>
           {mine && (

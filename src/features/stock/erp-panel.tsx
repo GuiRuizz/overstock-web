@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { FlaskConicalIcon, TriangleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, request } from '@/api/client'
@@ -7,17 +8,15 @@ import type { components } from '@/api/schema'
 import { ErrorAlert } from '@/components/error-alert'
 import { LoadError } from '@/components/load-error'
 import { Button } from '@/components/ui/button'
+import { connectionKey, providerName } from '@/features/erp/providers'
 import { formatDateTime, useWarehouseTimeZone } from '@/features/settings/stock-settings'
 import { useRefreshStock } from './stock'
 
 type Schemas = components['schemas']
 
-/** ERPs to call by name. Any other, such as one added later, is just "ERP". */
-const names: Partial<Record<string, string>> = { lexos_hub: 'Lexos Hub' }
-
 function stateText({ state, provider }: Schemas['ErpConnection']) {
   if (provider === null) return 'Nenhum ERP configurado'
-  const name = names[provider] ?? 'ERP'
+  const name = providerName(provider)
   const texts: Partial<Record<string, string>> = {
     not_connected: `Nenhuma conta do ${name} conectada`,
     connected: `Conectado ao ${name}`,
@@ -33,7 +32,7 @@ export function ErpPanel() {
   const timeZone = useWarehouseTimeZone()
   // Loaded again when the window gets the focus. A timer would keep the session alive forever.
   const connection = useQuery({
-    queryKey: ['erp', 'connection'],
+    queryKey: connectionKey,
     queryFn: () => request(api.GET('/integrations/erp')),
   })
   const status = useQuery({
@@ -128,6 +127,11 @@ export function ErpPanel() {
         </p>
         {start.isError && <ErrorAlert>{errorMessage(start.error)}</ErrorAlert>}
         <LoadError query={run} />
+        {(provider === null || state !== 'connected') && (
+          <Link to="/configuracoes" className="text-primary font-semibold underline-offset-4 hover:underline">
+            Abrir as configurações da conexão
+          </Link>
+        )}
       </div>
       {provider !== null && state !== 'not_connected' && (
         <Button

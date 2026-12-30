@@ -146,6 +146,10 @@ export const skuDetail = (placements: Schemas['Placement'][], item = sku) =>
 export const connection: Schemas['ErpConnection'] = {
   state: 'connected',
   provider: 'lexos_hub',
+  baseUrl: null,
+  company: null,
+  site: null,
+  hasWebhook: false,
   lastSuccessfulSyncAt: '2027-01-10T04:00:00Z',
   lastError: null,
   runningSyncId: null,

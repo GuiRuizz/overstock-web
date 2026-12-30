@@ -10,6 +10,7 @@ import { RadioOption } from '@/components/radio-option'
 import { Button } from '@/components/ui/button'
 import { OpenCountLink } from '@/features/counts/open-count-link'
 import { StartCountDialog } from '@/features/counts/start-count-dialog'
+import { ErpSettings } from '@/features/erp/erp-settings'
 import { useFeature } from '@/features/session/features'
 import { NextCount } from './next-count'
 import { settingsKey, useStockSettings } from './stock-settings'
@@ -28,8 +29,8 @@ export function SettingsPage() {
   const settings = useStockSettings()
   return (
     <div className="grid max-w-2xl gap-5">
-      <title>Configurações de estoque | Overstock</title>
-      <h1>Configurações de estoque</h1>
+      <title>Configurações | Overstock</title>
+      <h1>Configurações</h1>
       {settings.isPending && <p role="status">Carregando as configurações…</p>}
       <LoadError query={settings} />
       {settings.data && (
@@ -38,6 +39,7 @@ export function SettingsPage() {
           <SettingsForm settings={settings.data} />
         </>
       )}
+      <ErpSettings />
     </div>
   )
 }
