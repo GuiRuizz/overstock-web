@@ -4,6 +4,11 @@ const byCode: Record<string, string> = {
   validation_failed: 'Confira os dados informados.',
   not_found: 'Este registro não existe mais. Atualize a página.',
   username_taken: 'Este nome de usuário já está em uso. Escolha outro.',
+  company_name_taken: 'Já existe uma empresa com este nome. Escolha outro.',
+  company_in_use:
+    'Esta empresa já tem estantes, contagens, movimentações ou mensagens, por isso não pode ser excluída. Desative a empresa: ninguém dela poderá entrar, e os dados são mantidos.',
+  company_inactive:
+    'O acesso da sua empresa está desativado. Fale com o responsável pelo Overstock.',
   last_admin:
     'Este é o único administrador ativo. Antes, torne outra pessoa administradora ou ative outra conta de administrador.',
   version_conflict:

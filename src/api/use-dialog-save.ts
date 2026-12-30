@@ -19,9 +19,11 @@ export function useDialogSave<Body extends object, Result>(options: Options<Body
   const attempt = useAttemptKey()
 
   const save = useMutation({
+    gcTime: 0, // Do not keep a password in memory.
     mutationFn: (body: Body) => send(body, attempt.keyFor(body)),
     onSuccess: (result) => {
       attempt.reset()
+      save.reset()
       onSaved(result)
       setOpen(false)
       refresh()

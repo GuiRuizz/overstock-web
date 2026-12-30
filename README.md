@@ -15,7 +15,7 @@ npm run dev
 
 Open http://localhost:5174. The dev server sends `/api` to `overstock-api` at http://localhost:8090, so the web and the API share one address, as the session cookie requires. In production, a reverse proxy or the API itself must do the same. Use Chrome, Edge or Firefox locally: Safari does not keep `Secure` cookies on `http://localhost`.
 
-Sign in with an administrator account. `overstock-api` has a server command that creates the first one.
+Sign in as the superadmin, whom a server command of `overstock-api` creates, and register a company with its first administrator.
 
 ## Checks
 
@@ -40,4 +40,4 @@ The app calls `showFloor(scene)` and `lookAtFloor(fromAbove)`. The page answers 
 
 ## API contract
 
-`contract/openapi.yaml` is a copy of the contract in `overstock-api/docs/openapi.yaml`, **version 2.2.0**. Do not edit it here. To update it, copy the new version, run `npm run api:generate`, update the version in this file, and commit the result.
+`contract/openapi.yaml` is a copy of the contract in `overstock-api/docs/openapi.yaml`, **version 2.3.0**. Do not edit it here. To update it, copy the new version, run `npm run api:generate`, update the version in this file, and commit the result.
