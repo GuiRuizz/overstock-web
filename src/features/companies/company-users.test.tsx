@@ -12,6 +12,7 @@ const superadmin: Schemas['CurrentUser'] = {
   id: '00000000-0000-4000-8000-0000000000ff',
   role: 'superadmin',
   warehouse: { id: '00000000-0000-0000-0000-000000000000', name: 'Overstock' },
+  features: [],
 }
 const company: Schemas['Company'] = {
   id: 'A',
@@ -21,6 +22,7 @@ const company: Schemas['Company'] = {
   awaitingReply: true,
   lastMessageAt: '2027-01-10T12:00:00Z',
   unreadMessages: 2,
+  features: { web: [], app: [] },
 }
 const message: Schemas['SupportMessage'] = {
   id: 'm2',

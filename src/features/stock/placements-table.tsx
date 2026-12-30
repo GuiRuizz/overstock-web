@@ -3,6 +3,7 @@ import { useRoomOf } from '@/features/layout/room'
 import { Link } from '@tanstack/react-router'
 import { ClockAlertIcon, TriangleAlertIcon } from 'lucide-react'
 import { formatDateTime, useWarehouseTimeZone } from '@/features/settings/stock-settings'
+import { useFeature } from '@/features/session/features'
 import { CorrectDialog } from './correct-dialog'
 import { MoveDialog } from './move-dialog'
 import { formatBoxes, formatUnits } from './quantity'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function PlacementsTable({ placements, rows, onSaved }: Props) {
+  const movesOn = useFeature('moves')
   const roomOf = useRoomOf()
   const timeZone = useWarehouseTimeZone()
   return (
@@ -81,7 +83,7 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
                 )}
               </td>
               <td className="py-1! text-right whitespace-nowrap">
-                <MoveDialog placement={placement} onSaved={onSaved} />
+                {movesOn && <MoveDialog placement={placement} onSaved={onSaved} />}
                 <CorrectDialog placement={placement} onSaved={onSaved} />
               </td>
             </tr>

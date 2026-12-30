@@ -9,6 +9,7 @@ import { FormDialog } from '@/components/form-dialog'
 import { Button } from '@/components/ui/button'
 import { validate } from '@/features/users/user-form'
 import { useRefreshCompanies, type Company } from './companies'
+import { useUpdateCompany } from './use-update-company'
 
 type Schemas = components['schemas']
 type Errors = { company?: string; displayName?: string; username?: string; password?: string }
@@ -107,16 +108,6 @@ export function NewCompanyDialog({ onSaved }: { onSaved: OnSaved }) {
     </FormDialog>
   )
 }
-
-const useUpdateCompany = (company: Company, onSaved: (saved: Company) => void) =>
-  useDialogSave({
-    send: (body: Schemas['CompanyUpdate']) =>
-      request(
-        api.PATCH('/companies/{companyId}', { params: { path: { companyId: company.id } }, body }),
-      ),
-    onSaved,
-    refresh: useRefreshCompanies(),
-  })
 
 type RowProps = { company: Company; onSaved: OnSaved }
 

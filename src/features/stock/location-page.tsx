@@ -2,6 +2,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { LoadError } from '@/components/load-error'
 import { useRoomOf } from '@/features/layout/room'
+import { useFeature } from '@/features/session/features'
 import { PlacementsTable } from './placements-table'
 import { useLocationContents } from './stock'
 
@@ -9,6 +10,7 @@ const route = getRouteApi('/localizacoes/$locationId')
 
 export function LocationPage() {
   const { locationId } = route.useParams()
+  const historyOn = useFeature('history')
   const contents = useLocationContents(locationId)
   const [notice, setNotice] = useState('')
   const placements = contents.data?.placements
@@ -36,7 +38,7 @@ export function LocationPage() {
       {placements && placements.length > 0 && (
         <PlacementsTable placements={placements} rows="products" onSaved={setNotice} />
       )}
-      {placements && (
+      {historyOn && placements && (
         <Link
           to="/historico"
           search={{ locationId }}

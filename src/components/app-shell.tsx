@@ -14,10 +14,12 @@ import type { components } from '@/api/schema'
 import { Logo } from '@/components/logo'
 import { ThemeMenu } from '@/features/appearance/theme-menu'
 import { CompanyPhoto } from '@/features/session/company-photo'
+import { isPageOn } from '@/features/session/features'
 import { SignOutButton } from '@/features/session/sign-out-button'
 import { CountReminder } from '@/features/settings/count-reminder'
 import { UnreadBadge, UnreadReminder, useUnread } from '@/features/support/unread'
 import { cn } from '@/lib/utils'
+import type { ReactNode } from 'react'
 
 const support = { to: '/suporte', label: 'Suporte', icon: MessagesSquareIcon } as const
 
@@ -34,14 +36,18 @@ const screens = [
 
 const superadminScreens = [{ to: '/empresas', label: 'Empresas', icon: Building2Icon }, support] as const
 
+type Props = { user: components['schemas']['CurrentUser']; children?: ReactNode }
+
 /** The menu is a sidebar on wide screens, and a bar at the bottom on phones and tablets. */
-export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
+export function AppShell({ user, children = <Outlet /> }: Props) {
   const superadmin = user.role === 'superadmin'
   const unread = useUnread(superadmin || user.role === 'admin')
   const shown = superadmin
     ? superadminScreens
     : screens.filter(
-        ({ to }) => user.role === 'admin' || to === '/pedidos' || to === '/contagens',
+        ({ to }) =>
+          (user.role === 'admin' || to === '/pedidos' || to === '/contagens') &&
+          isPageOn(user.features, to),
       )
   return (
     <div className="relative min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -96,7 +102,7 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
           tabIndex={-1}
           className={cn('mx-auto max-w-6xl px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-10 lg:pb-10', superadmin && 'lg:pt-10')}
         >
-          <Outlet />
+          {children}
         </main>
       </div>
     </div>

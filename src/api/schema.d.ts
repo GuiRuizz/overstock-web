@@ -178,8 +178,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename, activate or deactivate a company
-         * @description FR-48. Deactivating ends every session of the company, and nobody from it can sign in until it is
+         * Rename, activate or deactivate a company, or choose its features
+         * @description FR-48, FR-54. `features` replaces both lists. 400 `not_on_platform` for one that the platform does not have.
+         *     Deactivating ends every session of the company, and nobody from it can sign in until it is
          *     active again. Its data stays. 409 `company_name_taken` or `version_conflict`.
          */
         patch: operations["updateCompany"];
@@ -1365,7 +1366,20 @@ export interface components {
             expiresAt: string;
             user: components["schemas"]["CurrentUser"];
         };
+        /**
+         * @description A part of the system that can be turned off for a company. The web has `orders`, `counts`, `moves`
+         *     and `history`. The app has `orders`, `counts` and `barcode`, which is reading codes with the camera.
+         * @enum {string}
+         */
+        Feature: "orders" | "counts" | "moves" | "history" | "barcode";
+        /** @description The features that are on, for each platform. */
+        CompanyFeatures: {
+            web: components["schemas"]["Feature"][];
+            app: components["schemas"]["Feature"][];
+        };
         CurrentUser: {
+            /** @description What the company can use on the platform of this session. Empty for the superadmin. */
+            features: components["schemas"]["Feature"][];
             /** Format: uuid */
             id: string;
             username: string;
@@ -1416,6 +1430,7 @@ export interface components {
             nextCursor: string | null;
         };
         Company: {
+            features: components["schemas"]["CompanyFeatures"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -1442,6 +1457,7 @@ export interface components {
             version: number;
             name?: string;
             active?: boolean;
+            features?: components["schemas"]["CompanyFeatures"];
         };
         CompanyPage: {
             items: components["schemas"]["Company"][];
@@ -2183,7 +2199,8 @@ export interface components {
         };
         /**
          * @description Not allowed. Code `role_not_allowed`, `not_session_owner` when another picker holds the order, or
-         *     `company_inactive` at sign-in.
+         *     `company_inactive` at sign-in. `feature_disabled` when the superadmin turned the feature off for the
+         *     company on this platform.
          */
         Forbidden: {
             headers: {
