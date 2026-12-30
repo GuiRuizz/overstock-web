@@ -212,3 +212,17 @@ test('a user who signs in next does not see data loaded by the previous one', as
   expect(await screen.findByText('Carregando usuários…')).toBeInTheDocument()
   await waitFor(() => expect(client.getQueryData(['users'])).toBeUndefined())
 })
+
+test('shows and hides the password without sending the form', async () => {
+  server.use(http.get(at('/me'), () => problem(401, 'unauthenticated')))
+  const { user } = renderApp()
+  const password = await screen.findByLabelText('Senha')
+  await user.type(password, 'uma senha')
+  expect(password).toHaveAttribute('type', 'password')
+  await user.click(screen.getByRole('button', { name: 'Mostrar senha' }))
+  expect(password).toHaveAttribute('type', 'text')
+  expect(password).toHaveValue('uma senha')
+  await user.click(screen.getByRole('button', { name: 'Ocultar senha' }))
+  expect(password).toHaveAttribute('type', 'password')
+  expect(screen.queryByText('Informe o usuário.')).toBeNull()
+})
