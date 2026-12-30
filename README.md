@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5174. The dev server sends `/api` to `overstock-api` at http://localhost:8090, so the web and the API share one address, as the session cookie requires. In production, a reverse proxy or the API itself must do the same. Use Chrome, Edge or Firefox locally: Safari does not keep `Secure` cookies on `http://localhost`.
+Open http://localhost:5174. The dev server sends `/api` to `overstock-api` at http://localhost:8090, so the web and the API share one address, as the session cookie requires. In production, Vercel does the same: `vercel.json` sends `/api` to the API on Railway, and any address without a file to `index.html`. Use Chrome, Edge or Firefox locally: Safari does not keep `Secure` cookies on `http://localhost`.
 
 Sign in as the superadmin, whom a server command of `overstock-api` creates, and register a company with its first administrator.
 
