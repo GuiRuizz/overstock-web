@@ -204,7 +204,9 @@ test('shows first who waits for an answer, and answers', async () => {
     expect.stringContaining('Texto 2'),
   ])
   await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
-  expect(screen.getByLabelText('Sua resposta')).toHaveAccessibleDescription('Escreva a mensagem.')
+  expect(screen.getByLabelText('Sua resposta')).toHaveAccessibleDescription(
+    'Escreva a mensagem ou anexe uma foto.',
+  )
   await user.type(screen.getByLabelText('Sua resposta'), ' Vou ver. ')
   await user.click(screen.getByRole('button', { name: 'Enviar mensagem' }))
   expect(await within(log).findByText('Vou ver.')).toBeInTheDocument()

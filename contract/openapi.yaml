@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 2.3.0
+  version: 2.4.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -75,6 +75,8 @@ tags:
     description: Registration of companies, by the superadmin.
   - name: Support
     description: Messages between the administrators of a company and the superadmin.
+  - name: Photos
+    description: The photo of a company, and those sent in support messages.
   - name: Layout
     description: Columns, levels and their contents.
   - name: Stock
@@ -424,6 +426,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/KeyReused' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /company/photo:
+    put:
+      tags: [Photos]
+      operationId: setCompanyPhoto
+      summary: Set or replace the photo of the own company
+      description: |
+        FR-50. The new photo gets a new ID, in `warehouse.photoId` of `GET /me`.
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PhotoInput' }
+      responses:
+        '204': { description: Photo saved. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/PhotosUnavailable' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Photos]
+      operationId: removeCompanyPhoto
+      summary: Remove the photo of the own company
+      description: |
+        FR-50. Also succeeds if there is none.
+      x-roles: [admin]
+      responses:
+        '204': { description: Photo removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+  /photos/{photoId}:
+    get:
+      tags: [Photos]
+      operationId: getPhoto
+      summary: A photo
+      description: |
+        FR-50, FR-51. Everyone in a company can see its photo. Only its administrators and the superadmin
+        can see the photos of its support conversation. For anyone else, the answer is 404.
+      x-roles: [admin, staff, superadmin]
+      parameters:
+        - $ref: '#/components/parameters/PhotoId'
+      responses:
+        '200':
+          description: The photo.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PhotosUnavailable' }
         default: { $ref: '#/components/responses/Problem' }
 
   /layout:
@@ -1578,6 +1634,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    PhotoId:
+      name: photoId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     RoomId:
       name: roomId
       in: path
@@ -1663,6 +1724,12 @@ components:
         Retry-After:
           description: Seconds to wait.
           schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    PhotosUnavailable:
+      description: |
+        Code `photos_unavailable`. The storage of the photos does not answer. Everything else still works.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1763,6 +1830,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        photoId: { type: string, format: uuid, description: 'For `GET /photos/{photoId}`. Absent without a photo.' }
     User:
       type: object
       required: [id, username, displayName, role, active, version]
@@ -1846,11 +1914,24 @@ components:
         authorName: { type: string }
         fromSupport: { type: boolean, description: Whether the superadmin wrote it. }
         sentAt: { type: string, format: date-time }
+        photoId: { type: string, format: uuid, description: 'For `GET /photos/{photoId}`. Absent without a photo.' }
     SupportMessageInput:
       type: object
       required: [body]
       properties:
-        body: { type: string, minLength: 1, maxLength: 2000 }
+        body: { type: string, maxLength: 2000, description: Can be empty only with a photo. }
+        photo: { $ref: '#/components/schemas/Photo' }
+    PhotoInput:
+      type: object
+      required: [photo]
+      properties:
+        photo: { $ref: '#/components/schemas/Photo' }
+    Photo:
+      type: string
+      format: byte
+      minLength: 4
+      maxLength: 4000000
+      description: A JPEG in Base64, of at most 3 MB and 4096 pixels on each side.
     SupportMessagePage:
       type: object
       required: [items, nextCursor]

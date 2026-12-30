@@ -57,6 +57,9 @@ const byCode: Record<string, string> = {
   not_recorded_here: 'O produto já não está registrado neste lugar. Confira o lugar atual na lista.',
   units_missing: 'Ainda faltam unidades neste pedido. Feche esta janela e confira a lista.',
   returns_pending: 'Antes de concluir, devolva ao estoque as unidades separadas a mais.',
+  photos_unavailable:
+    'O serviço de fotos não respondeu. Tente de novo daqui a pouco. O resto do sistema funciona normalmente.',
+  request_too_large: 'A foto é grande demais. Escolha outra.',
   not_connected: 'Nenhuma conta do ERP está conectada.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',
