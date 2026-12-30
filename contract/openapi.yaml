@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Overstock API
-  version: 2.6.0
+  version: 2.7.0
   summary: Stock locations, counts, order picking and ERP sync status for the Overstock web and app.
   description: |
     **Scope.** Version 1 requirements of the Overstock specification. FR and AC numbers refer to it.
@@ -12,9 +12,8 @@ info:
     - FR-45 (S), counts for chosen columns or in fixed mode.
     - FR-46 (S), mode and interval per column. Clients must already read the mode from
       `location.stockMode`, not from the settings, so this can be added without breaking them.
-    - How an administrator connects an ERP account (part of FR-23). The first ERP is Lexos Hub, and
-      this depends on facts about it that are not known yet, so it is deferred to milestone M4. Only
-      the connection state is exposed here.
+    - Lexos Hub as an ERP. Its API documentation is only open to registered developers, so its adapter
+      waits for that access.
 
     **Quantities** are whole units, except the `count` of closed boxes. A SKU at one location can have
     closed boxes of several sizes plus loose units. What a user records is accepted as true: the API
@@ -41,7 +40,7 @@ info:
     `feature_disabled` while it is off on the platform that the user signed in on. Clients show only
     the `features` of the current user. Turning a feature off deletes nothing.
 
-    **Retries.** Every POST that changes data, except sign-in and sign-out, needs an `Idempotency-Key`
+    **Retries.** Every POST that changes data, except sign-in, sign-out and calls from an ERP, needs an `Idempotency-Key`
     header (NFR-4). Repeating the request with the same key and body returns the first successful
     response and changes nothing. The same key with a different body gives 422. Failed requests are not
     stored, so they can be retried with the same key. Keys are kept for at least 7 days.
@@ -1677,8 +1676,7 @@ paths:
       operationId: getErpConnection
       summary: ERP connection state
       description: |
-        FR-23. Never returns credentials or tokens (NFR-5). The operations that connect an account are
-        deferred to M4, because they depend on facts about the first ERP, Lexos Hub, that are not known yet.
+        FR-23. Never returns credentials or tokens (NFR-5).
       x-roles: [admin]
       responses:
         '200':
@@ -1688,6 +1686,121 @@ paths:
               schema: { $ref: '#/components/schemas/ErpConnection' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Sync]
+      operationId: connectErp
+      summary: Connect an ERP
+      description: |
+        FR-23. Replaces the connection there is. Reads the first page of the products, stock and orders
+        before saving, so it can take up to 25 seconds, and starts a sync after it. If the ERP, its
+        address or its company changed, that sync links the products of both by SKU code, which keeps
+        their places in the warehouse, and cancels the open orders of the previous one.
+
+        The address must be public and use HTTPS. The credentials are stored encrypted, and no operation
+        returns them, so every change needs them again.
+
+        422 when the check fails and nothing was saved: `erp_unreachable`, `erp_refused` (the
+        credentials, or their permissions), `erp_unexpected_answer` (such as an address that is not the
+        one of the API) or `erp_no_data` (no products or no stock, as with a wrong company or site).
+        503 `erp_connections_unavailable` if the server has no key to encrypt with.
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ErpConnectionInput' }
+      responses:
+        '200':
+          description: Connected.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErpConnection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: The check of the connection failed. The operation lists the possible codes.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Sync]
+      operationId: disconnectErp
+      summary: Disconnect the ERP
+      description: |
+        FR-23. Deletes the credentials and the webhook. The imported products and orders stay. Also
+        succeeds when nothing is connected.
+      x-roles: [admin]
+      responses:
+        '204': { description: Disconnected. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        default: { $ref: '#/components/responses/Problem' }
+  /integrations/erp/webhook:
+    put:
+      tags: [Sync]
+      operationId: createErpWebhook
+      summary: Create the address that the ERP calls
+      description: |
+        Returns a new secret for `/webhooks/erp/{secret}`. It is shown only here, and the one before
+        stops working. 409 `not_connected`.
+      x-roles: [admin]
+      responses:
+        '200':
+          description: The new secret.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErpWebhook' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Problem' }
+  /webhooks/erp/{secret}:
+    get:
+      tags: [Sync]
+      operationId: verifyErpWebhook
+      summary: Handshake of an ERP
+      description: Called by SAP Business One, which expects its token back. Changes nothing.
+      security: []
+      parameters:
+        - name: secret
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: X-B1-Webhook-Token
+          in: header
+          schema: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: The address works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Challenge]
+                properties:
+                  Challenge: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Sync]
+      operationId: receiveErpWebhook
+      summary: Notice from an ERP that something changed
+      description: |
+        Called by the ERP. Starts a sync, unless one started less than 30 seconds ago: what is missed
+        comes with the next scheduled one. The body is ignored, because the sync reads the data from the
+        ERP itself.
+      security: []
+      parameters:
+        - name: secret
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '204': { description: Accepted. }
+        '404': { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/Problem' }
   /integrations/erp/sync-runs:
     post:
@@ -2756,7 +2869,7 @@ components:
         stale: { type: boolean, description: 'True when the last syncs did not succeed, or the last success is too old.' }
     ErpConnection:
       type: object
-      required: [state, provider, lastSuccessfulSyncAt, lastError, runningSyncId]
+      required: [state, provider, baseUrl, company, site, hasWebhook, lastSuccessfulSyncAt, lastError, runningSyncId]
       properties:
         state:
           type: string
@@ -2765,14 +2878,47 @@ components:
         provider:
           type: [string, 'null']
           description: |
-            The ERP in use, or null when none is set up. `fake` is made-up data (FR-31), and `lexos_hub`
-            will follow. Others can be added, so clients must accept a value they do not know.
+            The ERP in use, or null when none is set up: one of `ErpProvider`, or `fake`, which is made-up
+            data (FR-31). Others can be added, so clients must accept a value they do not know.
+        baseUrl: { type: [string, 'null'] }
+        company: { type: [string, 'null'] }
+        site: { type: [string, 'null'] }
+        hasWebhook: { type: boolean, description: Whether the ERP has an address to call. }
         lastSuccessfulSyncAt: { type: [string, 'null'], format: date-time }
         lastError:
           oneOf:
             - $ref: '#/components/schemas/SyncError'
             - type: 'null'
         runningSyncId: { type: [string, 'null'], format: uuid }
+    ErpProvider:
+      type: string
+      enum: [sap_business_one, sap_s4hana, protheus, oracle_fusion]
+    ErpConnectionInput:
+      type: object
+      description: |
+        | ERP | `company` | `site` | Credentials |
+        |---|---|---|---|
+        | `sap_business_one` | Database, required | Warehouse, or all of them | Username and password |
+        | `sap_s4hana` | Not used | Plant, required | Username and password, or `apiKey` |
+        | `protheus` | Company and branch, as in `tenantId`, required | Warehouse, required | Username and password |
+        | `oracle_fusion` | Not used | Inventory organization, required | Username and password |
+      required: [provider, baseUrl]
+      properties:
+        provider: { $ref: '#/components/schemas/ErpProvider' }
+        baseUrl:
+          type: string
+          maxLength: 500
+          description: HTTPS address of the ERP, up to where its own paths start.
+        company: { type: string, maxLength: 100 }
+        site: { type: string, maxLength: 100 }
+        username: { type: string, maxLength: 200 }
+        password: { type: string, format: password, maxLength: 1000 }
+        apiKey: { type: string, format: password, maxLength: 4000 }
+    ErpWebhook:
+      type: object
+      required: [secret]
+      properties:
+        secret: { type: string }
     SyncError:
       type: object
       required: [occurredAt, code, message]

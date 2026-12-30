@@ -1212,12 +1212,78 @@ export interface paths {
         };
         /**
          * ERP connection state
-         * @description FR-23. Never returns credentials or tokens (NFR-5). The operations that connect an account are
-         *     deferred to M4, because they depend on facts about the first ERP, Lexos Hub, that are not known yet.
+         * @description FR-23. Never returns credentials or tokens (NFR-5).
          */
         get: operations["getErpConnection"];
-        put?: never;
+        /**
+         * Connect an ERP
+         * @description FR-23. Replaces the connection there is. Reads the first page of the products, stock and orders
+         *     before saving, so it can take up to 25 seconds, and starts a sync after it. If the ERP, its
+         *     address or its company changed, that sync links the products of both by SKU code, which keeps
+         *     their places in the warehouse, and cancels the open orders of the previous one.
+         *
+         *     The address must be public and use HTTPS. The credentials are stored encrypted, and no operation
+         *     returns them, so every change needs them again.
+         *
+         *     422 when the check fails and nothing was saved: `erp_unreachable`, `erp_refused` (the
+         *     credentials, or their permissions), `erp_unexpected_answer` (such as an address that is not the
+         *     one of the API) or `erp_no_data` (no products or no stock, as with a wrong company or site).
+         *     503 `erp_connections_unavailable` if the server has no key to encrypt with.
+         */
+        put: operations["connectErp"];
         post?: never;
+        /**
+         * Disconnect the ERP
+         * @description FR-23. Deletes the credentials and the webhook. The imported products and orders stay. Also
+         *     succeeds when nothing is connected.
+         */
+        delete: operations["disconnectErp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/integrations/erp/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create the address that the ERP calls
+         * @description Returns a new secret for `/webhooks/erp/{secret}`. It is shown only here, and the one before
+         *     stops working. 409 `not_connected`.
+         */
+        put: operations["createErpWebhook"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/erp/{secret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handshake of an ERP
+         * @description Called by SAP Business One, which expects its token back. Changes nothing.
+         */
+        get: operations["verifyErpWebhook"];
+        put?: never;
+        /**
+         * Notice from an ERP that something changed
+         * @description Called by the ERP. Starts a sync, unless one started less than 30 seconds ago: what is missed
+         *     comes with the next scheduled one. The body is ignored, because the sync reads the data from the
+         *     ERP itself.
+         */
+        post: operations["receiveErpWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2113,15 +2179,45 @@ export interface components {
              */
             state: "not_connected" | "connected" | "action_required";
             /**
-             * @description The ERP in use, or null when none is set up. `fake` is made-up data (FR-31), and `lexos_hub`
-             *     will follow. Others can be added, so clients must accept a value they do not know.
+             * @description The ERP in use, or null when none is set up: one of `ErpProvider`, or `fake`, which is made-up
+             *     data (FR-31). Others can be added, so clients must accept a value they do not know.
              */
             provider: string | null;
+            baseUrl: string | null;
+            company: string | null;
+            site: string | null;
+            /** @description Whether the ERP has an address to call. */
+            hasWebhook: boolean;
             /** Format: date-time */
             lastSuccessfulSyncAt: string | null;
             lastError: components["schemas"]["SyncError"] | null;
             /** Format: uuid */
             runningSyncId: string | null;
+        };
+        /** @enum {string} */
+        ErpProvider: "sap_business_one" | "sap_s4hana" | "protheus" | "oracle_fusion";
+        /**
+         * @description | ERP | `company` | `site` | Credentials |
+         *     |---|---|---|---|
+         *     | `sap_business_one` | Database, required | Warehouse, or all of them | Username and password |
+         *     | `sap_s4hana` | Not used | Plant, required | Username and password, or `apiKey` |
+         *     | `protheus` | Company and branch, as in `tenantId`, required | Warehouse, required | Username and password |
+         *     | `oracle_fusion` | Not used | Inventory organization, required | Username and password |
+         */
+        ErpConnectionInput: {
+            provider: components["schemas"]["ErpProvider"];
+            /** @description HTTPS address of the ERP, up to where its own paths start. */
+            baseUrl: string;
+            company?: string;
+            site?: string;
+            username?: string;
+            /** Format: password */
+            password?: string;
+            /** Format: password */
+            apiKey?: string;
+        };
+        ErpWebhook: {
+            secret: string;
         };
         SyncError: {
             /** Format: date-time */
@@ -4108,6 +4204,138 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    connectErp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErpConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description Connected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpConnection"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The check of the connection failed. The operation lists the possible codes. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    disconnectErp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createErpWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new secret. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpWebhook"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyErpWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-B1-Webhook-Token"?: string;
+            };
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address works. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        Challenge: string;
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    receiveErpWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Problem"];
         };
     };

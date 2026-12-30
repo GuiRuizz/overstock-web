@@ -65,6 +65,16 @@ const byCode: Record<string, string> = {
     'O serviço de fotos não respondeu. Tente de novo daqui a pouco. O resto do sistema funciona normalmente.',
   request_too_large: 'A foto é grande demais. Escolha outra.',
   not_connected: 'Nenhuma conta do ERP está conectada.',
+  erp_unreachable:
+    'O ERP não respondeu, e nada foi salvo. Confira o endereço e a porta, e se ele abre pela internet com um certificado HTTPS válido.',
+  erp_refused:
+    'O ERP recusou o acesso, e nada foi salvo. Confira o usuário, a senha ou a chave, e as permissões.',
+  erp_unexpected_answer:
+    'O endereço respondeu, mas não como a API deste ERP. Nada foi salvo. Confira o endereço e os dados da empresa.',
+  erp_no_data:
+    'O acesso funciona, mas não há produtos ou saldos para mostrar. Nada foi salvo. Confira a empresa e o local de estoque informados.',
+  erp_connections_unavailable:
+    'Este servidor ainda não está preparado para guardar o acesso ao ERP. Fale com o responsável pelo Overstock.',
   idempotency_key_reused:
     'Não foi possível confirmar este envio. Confira a lista antes de tentar novamente.',
 }
