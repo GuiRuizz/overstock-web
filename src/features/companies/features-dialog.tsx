@@ -46,7 +46,7 @@ export function CompanyFeaturesDialog({ company, onSaved }: Props) {
       open={form.open}
       onOpenChange={(open) => form.changeOpen(open) && setEdited(null)}
       trigger={
-        <Button variant="ghost" aria-label={`Recursos de ${company.name}`}>
+        <Button variant="ghost" className="-ml-4" aria-label={`Recursos de ${company.name}`}>
           {count === total ? 'Todos ligados' : `${count} de ${total} ligados`}
         </Button>
       }
