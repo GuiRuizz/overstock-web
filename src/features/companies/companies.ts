@@ -17,6 +17,12 @@ export function useCompanies(refetchInterval?: number) {
   })
 }
 
+/** Undefined while loading, or if there is no such company. */
+export const useCompany = (id: string) =>
+  useCompanies()
+    .data?.pages.flatMap((page) => page.items)
+    .find((company) => company.id === id)
+
 export function useRefreshCompanies() {
   const queryClient = useQueryClient()
   return () => void queryClient.invalidateQueries({ queryKey: companiesKey })

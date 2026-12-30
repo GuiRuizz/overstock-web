@@ -15,8 +15,9 @@ export const admin: Schemas['CurrentUser'] = {
   warehouse: { id: '00000000-0000-4000-8000-0000000000aa', name: 'mock-warehouse' },
 }
 
+const createdAt = '2027-01-05T12:00:00Z'
 export const users: Schemas['User'][] = [
-  { id: admin.id, username: 'ana', displayName: 'Ana Souza', role: 'admin', active: true, version: 1 },
+  { id: admin.id, username: 'ana', displayName: 'Ana Souza', role: 'admin', active: true, version: 1, createdAt },
   {
     id: '00000000-0000-4000-8000-000000000002',
     username: 'joao',
@@ -24,6 +25,7 @@ export const users: Schemas['User'][] = [
     role: 'staff',
     active: true,
     version: 3,
+    createdAt,
   },
   {
     id: '00000000-0000-4000-8000-000000000003',
@@ -32,6 +34,7 @@ export const users: Schemas['User'][] = [
     role: 'staff',
     active: false,
     version: 2,
+    createdAt,
   },
 ]
 
@@ -199,6 +202,9 @@ export const problem = (
 export const server = setupServer(
   me(admin),
   http.get(at('/users'), () => userPage(users)),
+  http.get(at('/support-messages/unread'), () => HttpResponse.json({ count: 0 })),
+  http.put(at('/support-messages/read'), () => new HttpResponse(null, { status: 204 })),
+  http.put(at('/companies/{companyId}/support-messages/read'), () => new HttpResponse(null, { status: 204 })),
   http.get(at('/layout'), () => layout(columns)),
   http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
   http.get(at('/counts'), () => countPage([])),

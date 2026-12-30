@@ -31,7 +31,7 @@ import { SkuPage } from './features/stock/sku-page'
 import { SkusPage } from './features/stock/skus-page'
 import type { SkuFilter } from './features/stock/stock'
 import { CompanySupportPage, SupportPage } from './features/support/support-page'
-import { UsersPage } from './features/users/users-page'
+import { CompanyUsersPage, UsersPage } from './features/users/users-page'
 
 /** Each role has its own pages. The API refuses everything else, so other addresses lead to the first. */
 const pagesOf: Record<
@@ -124,6 +124,12 @@ const companiesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/empresas',
   component: CompaniesPage,
+})
+
+const companyUsersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/empresas/$companyId',
+  component: CompanyUsersPage,
 })
 
 const supportRoute = createRoute({
@@ -241,6 +247,7 @@ const routeTree = rootRoute.addChildren([
   settingsRoute,
   usersRoute,
   companiesRoute,
+  companyUsersRoute,
   supportRoute,
   companySupportRoute,
 ])

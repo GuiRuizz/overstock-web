@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, request } from '@/api/client'
 import { errorMessage } from '@/api/error-message'
 import { ErrorAlert } from '@/components/error-alert'
 import { Button } from '@/components/ui/button'
@@ -14,17 +13,19 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import type { User } from './user-form'
-import { useRefreshUsers } from './users'
+import { updateUser, useRefreshUsers } from './users'
 
 const verb = (user: User) => (user.active ? 'Desativar' : 'Ativar')
 
 /** Asks before activating or deactivating a user. */
 export function StatusDialog({
   user: current,
+  companyId,
   isOwn,
   onSaved,
 }: {
   user: User
+  companyId?: string
   isOwn: boolean
   onSaved: (message: string) => void
 }) {
@@ -33,12 +34,7 @@ export function StatusDialog({
   const refreshUsers = useRefreshUsers()
   const save = useMutation({
     mutationFn: ({ id, version, active }: User) =>
-      request(
-        api.PATCH('/users/{userId}', {
-          params: { path: { userId: id } },
-          body: { version, active: !active },
-        }),
-      ),
+      updateUser(id, { version, active: !active }, companyId),
     onSuccess: (saved) => {
       setUser(null)
       onSaved(`Conta de ${saved.displayName} ${saved.active ? 'ativada' : 'desativada'}.`)

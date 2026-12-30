@@ -21,6 +21,7 @@ const company = (id: string, extra: Partial<Schemas['Company']> = {}): Schemas['
   version: 4,
   awaitingReply: false,
   lastMessageAt: null,
+  unreadMessages: 0,
   ...extra,
 })
 const message = (id: string, extra: Partial<Schemas['SupportMessage']> = {}) => ({

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactElement } from 'react'
-import { api, ApiError, request } from '@/api/client'
+import { ApiError } from '@/api/client'
 import { errorMessage, refusedFields } from '@/api/error-message'
 import { useAttemptKey } from '@/api/use-attempt-key'
 import { ErrorAlert } from '@/components/error-alert'
@@ -16,12 +16,18 @@ import {
   type User,
   type UserValues,
 } from './user-form'
-import { useRefreshUsers } from './users'
+import { createUser, updateUser, useRefreshUsers } from './users'
 
-type Props = { user?: User; trigger: ReactElement; onSaved: (message: string) => void }
+type Props = {
+  user?: User
+  /** Only for the superadmin, who is in no company. */
+  companyId?: string
+  trigger: ReactElement
+  onSaved: (message: string) => void
+}
 
 /** Creates a user, or edits the given one. */
-export function UserDialog({ user: current, trigger, onSaved }: Props) {
+export function UserDialog({ user: current, companyId, trigger, onSaved }: Props) {
   // The user as it was when the dialog opened: a refresh of the list must not change its version.
   const [opened, setOpened] = useState<{ user?: User } | null>(null)
   const user = opened?.user
@@ -33,18 +39,8 @@ export function UserDialog({ user: current, trigger, onSaved }: Props) {
     gcTime: 0, // Do not keep the password in memory.
     mutationFn: (values: UserValues) =>
       user
-        ? request(
-            api.PATCH('/users/{userId}', {
-              params: { path: { userId: user.id } },
-              body: { version: user.version, ...changes(values, user) },
-            }),
-          )
-        : request(
-            api.POST('/users', {
-              params: { header: { 'Idempotency-Key': attempt.keyFor(values) } },
-              body: values,
-            }),
-          ),
+        ? updateUser(user.id, { version: user.version, ...changes(values, user) }, companyId)
+        : createUser(values, attempt.keyFor(values), companyId),
     onSuccess: (saved) => {
       attempt.reset()
       save.reset()

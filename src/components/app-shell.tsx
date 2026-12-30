@@ -16,6 +16,7 @@ import { ThemeMenu } from '@/features/appearance/theme-menu'
 import { CompanyPhoto } from '@/features/session/company-photo'
 import { SignOutButton } from '@/features/session/sign-out-button'
 import { CountReminder } from '@/features/settings/count-reminder'
+import { UnreadBadge, UnreadReminder, useUnread } from '@/features/support/unread'
 import { cn } from '@/lib/utils'
 
 const support = { to: '/suporte', label: 'Suporte', icon: MessagesSquareIcon } as const
@@ -36,6 +37,7 @@ const superadminScreens = [{ to: '/empresas', label: 'Empresas', icon: Building2
 /** The menu is a sidebar on wide screens, and a bar at the bottom on phones and tablets. */
 export function AppShell({ user }: { user: components['schemas']['CurrentUser'] }) {
   const superadmin = user.role === 'superadmin'
+  const unread = useUnread(superadmin || user.role === 'admin')
   const shown = superadmin
     ? superadminScreens
     : screens.filter(
@@ -59,10 +61,13 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
             <Link
               key={to}
               to={to}
-              className="text-muted-foreground hover:text-foreground lg:hover:bg-muted aria-[current=page]:text-primary lg:aria-[current=page]:bg-button flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold -outline-offset-2! lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:outline-offset-2! lg:aria-[current=page]:text-white"
+              className="text-muted-foreground hover:text-foreground lg:hover:bg-muted relative aria-[current=page]:text-primary lg:aria-[current=page]:bg-button flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-xs font-semibold -outline-offset-2! lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:outline-offset-2! lg:aria-[current=page]:text-white"
             >
               <Icon aria-hidden className="size-5 shrink-0" />
               {label}
+              {to === '/suporte' && (
+                <UnreadBadge count={unread} className="absolute top-1 left-1/2 lg:static lg:ml-auto" />
+              )}
             </Link>
           ))}
         </nav>
@@ -84,6 +89,7 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
       )}
       {/* The space at the top is for the photo. */}
       <div className={superadmin ? 'min-w-0' : 'min-w-0 lg:pt-19'}>
+        {!superadmin && <UnreadReminder count={unread} />}
         {!superadmin && <CountReminder />}
         <main
           id="content"

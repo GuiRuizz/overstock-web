@@ -8,6 +8,7 @@ import { LoadError } from '@/components/load-error'
 import { PhotoButton } from '@/components/photo-button'
 import { Button } from '@/components/ui/button'
 import { useRefreshCompanies } from '@/features/companies/companies'
+import { useRefreshUnread } from './unread'
 import { base64Of, photoUrl } from '@/lib/photo'
 
 const maxLength = 2000
@@ -42,12 +43,36 @@ export function Conversation({ companyId }: { companyId?: string }) {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [newestId])
 
+  const refreshCompanies = useRefreshCompanies()
+  const refreshUnread = useRefreshUnread()
+  const markRead = useMutation({
+    mutationFn: (lastMessageId: string) =>
+      request(
+        companyId
+          ? api.PUT('/companies/{companyId}/support-messages/read', {
+              params: { path: { companyId } },
+              body: { lastMessageId },
+            })
+          : api.PUT('/support-messages/read', { body: { lastMessageId } }),
+      ),
+    // A failure only leaves the notice on, until the conversation is opened again.
+    onSuccess: () => {
+      refreshUnread()
+      if (companyId) refreshCompanies()
+    },
+  }).mutate
+  const newestReceived = oldestFirst?.findLast(
+    (message) => message.fromSupport !== Boolean(companyId),
+  )?.id
+  useEffect(() => {
+    if (newestReceived) markRead(newestReceived)
+  }, [newestReceived, markRead])
+
   const id = useId()
   const [text, setText] = useState('')
   const [photo, setPhoto] = useState('')
   const [error, setError] = useState('')
   const attempt = useAttemptKey()
-  const refreshCompanies = useRefreshCompanies()
   const send = useMutation({
     mutationFn: (body: { body: string; photo?: string }) => {
       const header = { 'Idempotency-Key': attempt.keyFor(body) }
