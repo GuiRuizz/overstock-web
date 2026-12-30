@@ -15,7 +15,15 @@ import { formatUnits } from '@/features/stock/quantity'
 import { CompleteDialog, NotFoundDialog, PickDialog, ReturnDialog } from './order-dialogs'
 import { OrderFloor } from './order-floor'
 import { OrderStatus } from './order-status'
-import { confirmPick, useOrder, useOrderCommand, type Order, type OrderLine } from './orders'
+import {
+  confirmPick,
+  isFixed,
+  useOrder,
+  useOrderCommand,
+  type Order,
+  type OrderLine,
+  type PickTask,
+} from './orders'
 
 const route = getRouteApi('/pedidos/$orderId')
 const link = 'text-primary justify-self-start underline underline-offset-4'
@@ -72,6 +80,7 @@ function Picking({ order }: { order: Order }) {
       : undefined
   const pending = start.isPending || release.isPending
   const picked = lines.filter((line) => line.pickedUnits >= line.orderedUnits).length
+  const reserved = lines.some((line) => isFixed(line) && line.tasks.length > 0)
   const complete = mine && picked === lines.length && !order.order.returnsPending
 
   return (
@@ -104,7 +113,7 @@ function Picking({ order }: { order: Order }) {
             {start.isPending ? 'Iniciando…' : 'Começar a separar'}
           </Button>
         )}
-        {mine && <CompleteDialog order={order} onDone={done} />}
+        {mine && !reserved && <CompleteDialog order={order} onDone={done} />}
         {session && (mine || user?.role === 'admin') && (
           <Button
             variant="outline"
@@ -115,6 +124,11 @@ function Picking({ order }: { order: Order }) {
           </Button>
         )}
       </div>
+      {mine && reserved && (
+        <p className="text-muted-foreground">
+          Para concluir, confirme antes “Peguei” ou “Não encontrei” em cada lugar.
+        </p>
+      )}
       {start.isError && (
         <div className="grid gap-2">
           <ErrorAlert>{errorMessage(start.error)}</ErrorAlert>
@@ -158,6 +172,7 @@ function Line({ order, line, mine, onDone }: LineProps) {
   const timeZone = useWarehouseTimeZone()
   const roomOf = useRoomOf()
   const task = line.tasks[0]
+  const fixed = isFixed(line)
   const left = line.orderedUnits - line.pickedUnits
   const active = status === 'open' || status === 'picking'
 
@@ -174,8 +189,36 @@ function Line({ order, line, mine, onDone }: LineProps) {
       ),
     () => onDone(`${line.skuCode}: retirada desfeita.`),
   )
-  const pending = pick.isPending || undo.isPending
-  const error = pick.error ?? undo.error
+  const again = useOrderCommand(
+    (_: object, key) =>
+      request(
+        api.POST('/orders/{orderId}/picking/reallocate', {
+          params: { path: { orderId: id }, header: { 'Idempotency-Key': key } },
+        }),
+      ),
+    (after) =>
+      onDone(
+        after.lines.find((other) => other.id === line.id)?.missingUnits === 0
+          ? `${line.skuCode}: unidades reservadas.`
+          : `${line.skuCode}: ainda não há unidades livres para tudo.`,
+      ),
+  )
+  const pending = pick.isPending || undo.isPending || again.isPending
+  const error = pick.error ?? undo.error ?? again.error
+
+  const take = (task: PickTask) => (
+    <Button
+      aria-label={fixed ? `Peguei ${formatUnits(task.units)} de ${task.location.code}` : undefined}
+      aria-disabled={pending}
+      onClick={() =>
+        !pending && pick.mutate({ lineId: line.id, locationId: task.location.id, units: task.units })
+      }
+    >
+      {pick.isPending && pick.variables.locationId === task.location.id
+        ? 'Salvando…'
+        : `Peguei ${formatUnits(task.units)}`}
+    </Button>
+  )
 
   return (
     <li aria-label={line.skuCode} className="panel grid gap-3 p-4">
@@ -200,8 +243,8 @@ function Line({ order, line, mine, onDone }: LineProps) {
           {line.pickedUnits.toLocaleString('pt-BR')} de {formatUnits(line.orderedUnits)} no pedido
         </p>
       )}
-      {active && task && (
-        <div className="bg-primary-soft grid gap-1 rounded-lg px-4 py-3">
+      {(active ? line.tasks : []).map((task) => (
+        <div key={task.location.id} className="bg-primary-soft grid gap-1 rounded-lg px-4 py-3">
           <p className="flex flex-wrap items-center gap-x-2 text-lg font-semibold">
             Pegar {formatUnits(task.units)} em{' '}
             <LocationCode code={task.location.code} room={roomOf(task.location.columnId)} />
@@ -211,6 +254,42 @@ function Line({ order, line, mine, onDone }: LineProps) {
             <p>
               <StatusBadge icon={ClockAlertIcon} tone="notice" label="Pode ter mudado de lugar" />
             </p>
+          )}
+          {fixed && mine && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {take(task)}
+              {task.units > 1 && (
+                <PickDialog
+                  orderId={id}
+                  line={line}
+                  reserved={task}
+                  onDone={onDone}
+                  trigger={
+                    <Button variant="outline" aria-label={`Peguei menos de ${task.location.code}`}>
+                      Peguei menos
+                    </Button>
+                  }
+                />
+              )}
+              <NotFoundDialog orderId={id} line={line} task={task} onDone={onDone} />
+            </div>
+          )}
+        </div>
+      ))}
+      {active && line.missingUnits > 0 && !line.unresolved && (
+        <div className="notice grid justify-items-start gap-2">
+          <p>
+            Faltam {formatUnits(line.missingUnits)}: não há mais unidades livres registradas no
+            armazém.
+          </p>
+          {mine && (
+            <Button
+              variant="outline"
+              aria-disabled={pending}
+              onClick={() => !pending && again.mutate({})}
+            >
+              {again.isPending ? 'Procurando…' : 'Procurar de novo'}
+            </Button>
           )}
         </div>
       )}
@@ -226,7 +305,11 @@ function Line({ order, line, mine, onDone }: LineProps) {
       {active && left > 0 && line.otherLocations.length > 0 && (
         <div className="text-sm">
           <p className="font-medium">
-            {task ? 'Se não estiver lá, procure em:' : 'Procure primeiro em:'}
+            {task
+              ? 'Se não estiver lá, procure em:'
+              : fixed
+                ? 'Outros lugares do produto:'
+                : 'Procure primeiro em:'}
           </p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {line.otherLocations.map(({ location, recordedNow, lastSeenAt }) => (
@@ -239,19 +322,9 @@ function Line({ order, line, mine, onDone }: LineProps) {
         </div>
       )}
 
-      {mine && left > 0 && !line.unresolved && (
+      {mine && left > 0 && !line.unresolved && !fixed && (
         <div className="flex flex-wrap gap-2">
-          {task && (
-            <Button
-              aria-disabled={pending}
-              onClick={() =>
-                !pending &&
-                pick.mutate({ lineId: line.id, locationId: task.location.id, units: task.units })
-              }
-            >
-              {pick.isPending ? 'Salvando…' : `Peguei ${formatUnits(task.units)}`}
-            </Button>
-          )}
+          {task && take(task)}
           <PickDialog
             orderId={id}
             line={line}
@@ -264,7 +337,7 @@ function Line({ order, line, mine, onDone }: LineProps) {
               )
             }
           />
-          {task && <NotFoundDialog orderId={id} line={line} onDone={onDone} />}
+          {task && <NotFoundDialog orderId={id} line={line} task={task} onDone={onDone} />}
         </div>
       )}
       {line.returnUnits > 0 && (

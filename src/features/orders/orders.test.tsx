@@ -282,3 +282,66 @@ test('a pick refused because the session ended loads the order again', async () 
   expect(await screen.findByRole('button', { name: 'Começar a separar' })).toBeInTheDocument()
   expect(screen.getByText(/ficou 2 horas sem ações/)).toBeInTheDocument()
 })
+
+const fixedTask = (level: number, units: number) => ({
+  location: { ...columns[1].levels[level]!, stockMode: 'fixed' as const },
+  units,
+  lastSeenAt: seen,
+  possiblyOutdated: false,
+})
+const fixedLine = { ...line, orderedUnits: 9, tasks: [fixedTask(0, 5), fixedTask(1, 2)], missingUnits: 2 }
+
+test('fixed mode: takes from each reserved place, and looks again for what is missing', async () => {
+  current = { ...picking, lines: [fixedLine] }
+  answer('/orders/{orderId}/picks', () => ({
+    ...picking,
+    lines: [{ ...fixedLine, pickedUnits: 1, tasks: [fixedTask(0, 4), fixedTask(1, 2)] }],
+  }))
+  answer('/orders/{orderId}/picking/reallocate', () => ({
+    ...picking,
+    lines: [{ ...fixedLine, tasks: [fixedTask(0, 5), fixedTask(1, 4)], missingUnits: 0 }],
+  }))
+  const { user } = await openOrder()
+  expect(screen.getByText(/Faltam 2 un\./)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Outra quantidade|Concluir/ })).not.toBeInTheDocument()
+  expect(screen.getByText(/Para concluir, confirme antes/)).toBeInTheDocument()
+
+  await user.click(button('Peguei 2 un. de A3-2'))
+  expect(await screen.findByText('SKU001: 2 un. separadas.')).toBeInTheDocument()
+  await user.click(button('Peguei menos de A3-1'))
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  const units = screen.getByRole('textbox', { name: /Unidades/ })
+  await user.clear(units)
+  await user.type(units, '5')
+  await user.click(button('Confirmar'))
+  expect(screen.getByText('Informe no máximo 4.')).toBeInTheDocument()
+  await user.clear(units)
+  await user.type(units, '3')
+  await user.click(button('Confirmar'))
+  expect(await screen.findByText('SKU001: 3 un. separadas.')).toBeInTheDocument()
+
+  await user.click(button('Procurar de novo'))
+  expect(await screen.findByText('SKU001: unidades reservadas.')).toBeInTheDocument()
+  expect(screen.queryByText(/Faltam/)).not.toBeInTheDocument()
+  expect(sent.map(({ path, body }) => ({ path, body }))).toEqual([
+    { path: 'picks', body: { lineId: 'line-1', locationId: second!.id, units: 2 } },
+    { path: 'picks', body: { lineId: 'line-1', locationId: first!.id, units: 3 } },
+    { path: 'picking/reallocate', body: '' },
+  ])
+})
+
+test('fixed mode: reports one of the places, and completes without what is missing', async () => {
+  current = { ...picking, lines: [fixedLine] }
+  answer('/orders/{orderId}/not-found-reports', () => ({
+    ...picking,
+    lines: [{ ...fixedLine, tasks: [], missingUnits: 9 }],
+  }))
+  const { user } = await openOrder()
+  await user.click(button('Não encontrei em A3-2'))
+  await user.click(button('Confirmar que não está'))
+  expect(await screen.findByText(/A3-2 ficou marcado/)).toBeInTheDocument()
+  expect(sent[0]!.body).toEqual({ lineId: 'line-1', locationId: second!.id })
+  // No free place is left, so there is nothing to say about where it came from.
+  expect(screen.queryByRole('button', { name: /Peguei|Informar/ })).not.toBeInTheDocument()
+  expect(button('Concluir separação')).toBeInTheDocument()
+})

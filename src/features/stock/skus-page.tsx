@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ErpPanel } from './erp-panel'
 import { useLocations } from './location-field'
 import { formatUnits } from './quantity'
-import { useSkus, type Sku, type SkuFilter } from './stock'
+import { useReported, useSkus, type Sku, type SkuFilter } from './stock'
 
 const route = getRouteApi('/produtos')
 
@@ -20,6 +20,7 @@ export function SkusPage() {
   const input = useRef<HTMLInputElement>(null)
   const items = skus.data?.pages.flatMap((page) => page.items)
   const hasFixed = useLocations().all?.some((location) => location.stockMode === 'fixed') ?? false
+  const reported = useReported(hasFixed).data?.pages[0]
   const lists: { list: SkuFilter['list']; label: string }[] = [
     { list: undefined, label: 'Todos' },
     { list: 'needs_location', label: 'Precisam de localização' },
@@ -47,6 +48,14 @@ export function SkusPage() {
       <title>Produtos | Overstock</title>
       <h1>Produtos</h1>
       <ErpPanel />
+      {hasFixed && reported && reported.items.length > 0 && (
+        <p className="notice">
+          Há produtos que não foram encontrados no lugar registrado.{' '}
+          <Link to="/produtos/nao-encontrados" className="underline underline-offset-4">
+            Conferir
+          </Link>
+        </p>
+      )}
       <form role="search" onSubmit={search} className="flex max-w-xl items-end gap-3">
         <div className="flex-1">
           <Field
