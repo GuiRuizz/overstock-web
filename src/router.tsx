@@ -10,9 +10,11 @@ import {
 } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { errorMessage } from './api/error-message'
+import type { components } from './api/schema'
 import { AppShell } from './components/app-shell'
 import { ErrorAlert } from './components/error-alert'
 import { Button } from './components/ui/button'
+import { CompaniesPage } from './features/companies/companies-page'
 import { LayoutPage } from './features/layout/layout-page'
 import { LoginScreen } from './features/session/login-screen'
 import { useSession } from './features/session/session'
@@ -28,7 +30,18 @@ import { LocationPage } from './features/stock/location-page'
 import { SkuPage } from './features/stock/sku-page'
 import { SkusPage } from './features/stock/skus-page'
 import type { SkuFilter } from './features/stock/stock'
+import { CompanySupportPage, SupportPage } from './features/support/support-page'
 import { UsersPage } from './features/users/users-page'
+
+/** Each role has its own pages. The API refuses everything else, so other addresses lead to the first. */
+const pagesOf: Record<
+  components['schemas']['AccountRole'],
+  { allowed: RegExp; first: '/empresas' | '/usuarios' | '/contagens' }
+> = {
+  superadmin: { allowed: /^\/(empresas|suporte)(\/|$)/, first: '/empresas' },
+  admin: { allowed: /^\/(?!empresas(\/|$)|suporte\/.)/, first: '/usuarios' },
+  staff: { allowed: /^\/(contagens|pedidos)(\/|$)/, first: '/contagens' },
+}
 
 /** Without a session the sign-in screen takes the place of any page, so the address is kept. */
 function Root() {
@@ -68,10 +81,8 @@ function Root() {
   }
   const { user, expired } = session.data
   if (!user) return <LoginScreen expired={expired} />
-  // Stock staff only pick and count. The API refuses them everything else that is for administrators.
-  if (user.role !== 'admin' && !/^\/(contagens|pedidos)(\/|$)/.test(pathname)) {
-    return <Navigate to="/contagens" replace />
-  }
+  const pages = pagesOf[user.role] ?? pagesOf.staff
+  if (!pages.allowed.test(pathname)) return <Navigate to={pages.first} replace />
   return <AppShell key={user.id} user={user} />
 }
 
@@ -107,6 +118,24 @@ const usersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/usuarios',
   component: UsersPage,
+})
+
+const companiesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/empresas',
+  component: CompaniesPage,
+})
+
+const supportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/suporte',
+  component: SupportPage,
+})
+
+const companySupportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/suporte/$companyId',
+  component: CompanySupportPage,
 })
 
 // The router reads a value such as 123 in the address as a number.
@@ -211,6 +240,9 @@ const routeTree = rootRoute.addChildren([
   historyRoute,
   settingsRoute,
   usersRoute,
+  companiesRoute,
+  supportRoute,
+  companySupportRoute,
 ])
 
 export function createAppRouter(history?: RouterHistory) {
