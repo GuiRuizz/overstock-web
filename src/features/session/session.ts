@@ -38,6 +38,8 @@ export function useSession() {
 /** Hides what the API refuses to stock staff. The API is what protects it. */
 export const useIsAdmin = () => useSession().data?.user?.role === 'admin'
 
+export const useIsSuperadmin = () => useSession().data?.user?.role === 'superadmin'
+
 export const getSessionUser = (client: QueryClient) =>
   client.getQueryData<Session>(sessionKey)?.user
 

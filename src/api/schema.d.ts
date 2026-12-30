@@ -38,6 +38,8 @@ export interface paths {
          * @description FR-32. Public. With `client: web` the session token is set only as an HttpOnly, Secure,
          *     SameSite=Strict cookie and `token` is null. With `client: app` it is returned in `token`
          *     and no cookie is set.
+         *     403 `company_inactive` if the password is right but the company was deactivated, and
+         *     `role_not_allowed` for the superadmin with `client: app`.
          */
         post: operations["login"];
         delete?: never;
@@ -130,6 +132,105 @@ export interface paths {
          *     administrator would remain.
          */
         patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List companies
+         * @description FR-48. Newest first.
+         */
+        get: operations["listCompanies"];
+        put?: never;
+        /**
+         * Register a company
+         * @description FR-48. Creates the company, its first room and its first administrator, who signs in with the
+         *     given password. 409 `company_name_taken` or `username_taken`; case does not make a name different.
+         */
+        post: operations["createCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a company that was never used
+         * @description FR-48. Also deletes its users and what came from the ERP. 409 `company_in_use` once it has had
+         *     racks, counts, stock, picks or support messages: deactivate it instead. 409 `version_conflict`.
+         */
+        delete: operations["deleteCompany"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename, activate or deactivate a company
+         * @description FR-48. Deactivating ends every session of the company, and nobody from it can sign in until it is
+         *     active again. Its data stays. 409 `company_name_taken` or `version_conflict`.
+         */
+        patch: operations["updateCompany"];
+        trace?: never;
+    };
+    "/companies/{companyId}/support-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversation with a company
+         * @description FR-49. Newest first.
+         */
+        get: operations["listCompanySupportMessages"];
+        put?: never;
+        /**
+         * Send a message to a company
+         * @description FR-49.
+         */
+        post: operations["answerCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversation of the own company with support
+         * @description FR-49. Newest first. All administrators of the company share it.
+         */
+        get: operations["listSupportMessages"];
+        put?: never;
+        /**
+         * Send a message to support
+         * @description FR-49.
+         */
+        post: operations["askSupport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/layout": {
@@ -1093,6 +1194,11 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "staff";
+        /**
+         * @description The roles of users of a company, and `superadmin`, who belongs to none.
+         * @enum {string}
+         */
+        AccountRole: "admin" | "staff" | "superadmin";
         LoginRequest: {
             username: string;
             /** Format: password */
@@ -1112,10 +1218,11 @@ export interface components {
             id: string;
             username: string;
             displayName: string;
-            role: components["schemas"]["Role"];
+            role: components["schemas"]["AccountRole"];
+            /** @description The superadmin has none. The ID is then all zeros, and matches nothing. */
             warehouse: components["schemas"]["Warehouse"];
         };
-        /** @description Version 1 has exactly one. */
+        /** @description Each company has exactly one, with the same name and ID. */
         Warehouse: {
             /** Format: uuid */
             id: string;
@@ -1147,6 +1254,53 @@ export interface components {
         };
         UserPage: {
             items: components["schemas"]["User"][];
+            nextCursor: string | null;
+        };
+        Company: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+            version: number;
+            /** @description Whether the last support message is from the company. */
+            awaitingReply: boolean;
+            /** Format: date-time */
+            lastMessageAt: string | null;
+        };
+        CompanyCreate: {
+            name: string;
+            admin: components["schemas"]["FirstAdmin"];
+        };
+        FirstAdmin: {
+            username: string;
+            displayName: string;
+            /** Format: password */
+            password: string;
+        };
+        CompanyUpdate: {
+            version: number;
+            name?: string;
+            active?: boolean;
+        };
+        CompanyPage: {
+            items: components["schemas"]["Company"][];
+            nextCursor: string | null;
+        };
+        SupportMessage: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            authorName: string;
+            /** @description Whether the superadmin wrote it. */
+            fromSupport: boolean;
+            /** Format: date-time */
+            sentAt: string;
+        };
+        SupportMessageInput: {
+            body: string;
+        };
+        SupportMessagePage: {
+            items: components["schemas"]["SupportMessage"][];
             nextCursor: string | null;
         };
         Layout: {
@@ -1842,8 +1996,8 @@ export interface components {
             };
         };
         /**
-         * @description Signed in but not allowed. Code `role_not_allowed`, or `not_session_owner` when another picker
-         *     holds the order.
+         * @description Not allowed. Code `role_not_allowed`, `not_session_owner` when another picker holds the order, or
+         *     `company_inactive` at sign-in.
          */
         Forbidden: {
             headers: {
@@ -1935,6 +2089,7 @@ export interface components {
         /** @description `nextCursor` of the previous page. */
         Cursor: string;
         UserId: string;
+        CompanyId: string;
         RoomId: string;
         ColumnId: string;
         PlacementId: string;
@@ -1994,6 +2149,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
             default: components["responses"]["Problem"];
         };
@@ -2129,6 +2285,250 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCompanies: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of companies. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCompany: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A new UUID per user action, reused when that action is retried. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyCreate"];
+            };
+        };
+        responses: {
+            /** @description Company registered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["KeyReused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteCompany: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Company deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated company. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCompanySupportMessages: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessagePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    answerCompany: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A new UUID per user action, reused when that action is retried. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportMessageInput"];
+            };
+        };
+        responses: {
+            /** @description Message sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["KeyReused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSupportMessages: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                /** @description `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessagePage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    askSupport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A new UUID per user action, reused when that action is retried. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportMessageInput"];
+            };
+        };
+        responses: {
+            /** @description Message sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["KeyReused"];
             default: components["responses"]["Problem"];
         };
     };
