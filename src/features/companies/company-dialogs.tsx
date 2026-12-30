@@ -159,7 +159,7 @@ export function CompanyStatusDialog({ company, onSaved }: RowProps) {
       open={form.open}
       onOpenChange={form.changeOpen}
       trigger={
-        <Button variant="ghost" aria-label={`${verb} ${company.name}`}>
+        <Button variant="ghost" className="min-w-28 justify-start" aria-label={`${verb} ${company.name}`}>
           {verb}
         </Button>
       }
