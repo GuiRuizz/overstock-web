@@ -38,6 +38,7 @@ export function CompaniesPage() {
               <tr className="*:px-4 *:py-3 *:font-medium">
                 <th scope="col">Nome</th>
                 <th scope="col">Situação</th>
+                <th scope="col">Usuários</th>
                 <th scope="col">Suporte</th>
                 <th scope="col">
                   <span className="sr-only">Ações</span>
@@ -56,6 +57,16 @@ export function CompaniesPage() {
                     ) : (
                       <StatusBadge icon={CircleOffIcon} tone="neutral" label="Inativa" />
                     )}
+                  </td>
+                  <td>
+                    <Link
+                      to="/empresas/$companyId"
+                      params={{ companyId: company.id }}
+                      aria-label={`Usuários de ${company.name}`}
+                      className="text-primary whitespace-nowrap underline"
+                    >
+                      Gerenciar
+                    </Link>
                   </td>
                   <td>
                     <Link

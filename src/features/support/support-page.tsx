@@ -3,9 +3,10 @@ import { ChevronRightIcon, CircleOffIcon, MessageCircleQuestionIcon } from 'luci
 import { LoadError } from '@/components/load-error'
 import { LoadMore } from '@/components/load-more'
 import { StatusBadge } from '@/components/status-badge'
-import { useCompanies, type Company } from '@/features/companies/companies'
+import { useCompanies, useCompany, type Company } from '@/features/companies/companies'
 import { useIsSuperadmin } from '@/features/session/session'
 import { Conversation } from './conversation'
+import { UnreadBadge } from './unread'
 
 /** An administrator writes to support here. The superadmin sees every company that wrote. */
 export function SupportPage() {
@@ -58,7 +59,10 @@ function Inbox() {
                 params={{ companyId: company.id }}
                 className="hover:bg-muted flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 -outline-offset-2!"
               >
-                <span className="min-w-40 grow font-semibold break-words">{company.name}</span>
+                <span className="flex min-w-40 grow items-center gap-2 font-semibold break-words">
+                  {company.name}
+                  <UnreadBadge count={company.unreadMessages} />
+                </span>
                 {company.awaitingReply && (
                   <StatusBadge icon={MessageCircleQuestionIcon} tone="notice" label="Aguarda resposta" />
                 )}
@@ -83,9 +87,7 @@ function Inbox() {
 
 export function CompanySupportPage() {
   const { companyId } = useParams({ from: '/suporte/$companyId' })
-  const company = useCompanies()
-    .data?.pages.flatMap((page) => page.items)
-    .find(({ id }) => id === companyId)
+  const company = useCompany(companyId)
   const name = company?.name ?? 'Conversa'
   return (
     <div className="grid max-w-3xl gap-5">
