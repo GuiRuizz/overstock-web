@@ -51,7 +51,11 @@ export function StatusDialog({
   return (
     <Dialog open={user !== null} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="min-w-28 justify-start" aria-label={`${verb(current)} ${current.displayName}`}>
+        <Button
+          variant="ghost"
+          className="min-w-28 justify-start"
+          aria-label={`${verb(current)} ${current.displayName}`}
+        >
           {verb(current)}
         </Button>
       </DialogTrigger>
