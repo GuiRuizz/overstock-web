@@ -5,8 +5,10 @@ import { errorMessage } from '@/api/error-message'
 import { useAttemptKey } from '@/api/use-attempt-key'
 import { ErrorAlert } from '@/components/error-alert'
 import { LoadError } from '@/components/load-error'
+import { PhotoButton } from '@/components/photo-button'
 import { Button } from '@/components/ui/button'
 import { useRefreshCompanies } from '@/features/companies/companies'
+import { base64Of, photoUrl } from '@/lib/photo'
 
 const maxLength = 2000
 
@@ -42,11 +44,12 @@ export function Conversation({ companyId }: { companyId?: string }) {
 
   const id = useId()
   const [text, setText] = useState('')
+  const [photo, setPhoto] = useState('')
   const [error, setError] = useState('')
   const attempt = useAttemptKey()
   const refreshCompanies = useRefreshCompanies()
   const send = useMutation({
-    mutationFn: (body: { body: string }) => {
+    mutationFn: (body: { body: string; photo?: string }) => {
       const header = { 'Idempotency-Key': attempt.keyFor(body) }
       return request(
         companyId
@@ -60,6 +63,7 @@ export function Conversation({ companyId }: { companyId?: string }) {
     onSuccess: () => {
       attempt.reset()
       setText('')
+      setPhoto('')
       if (companyId) refreshCompanies()
       return queryClient.invalidateQueries({ queryKey })
     },
@@ -73,14 +77,14 @@ export function Conversation({ companyId }: { companyId?: string }) {
     if (send.isPending) return
     send.reset()
     const body = text.trim()
-    const found = !body
-      ? 'Escreva a mensagem.'
+    const found = !body && !photo
+      ? 'Escreva a mensagem ou anexe uma foto.'
       : [...body].length > maxLength
         ? 'Use no máximo 2.000 caracteres.'
         : ''
     setError(found)
     if (found) event.currentTarget.querySelector('textarea')?.focus()
-    else send.mutate({ body })
+    else send.mutate({ body, ...(photo && { photo: base64Of(photo) }) })
   }
 
   return (
@@ -125,7 +129,23 @@ export function Conversation({ companyId }: { companyId?: string }) {
                   </span>{' '}
                   <time dateTime={message.sentAt}>{sentAt(message.sentAt)}</time>
                 </p>
-                <p className="break-words whitespace-pre-wrap">{message.body}</p>
+                {message.body && <p className="break-words whitespace-pre-wrap">{message.body}</p>}
+                {message.photoId && (
+                  <a
+                    href={photoUrl(message.photoId)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Abrir a foto em outra aba"
+                    className="mt-2 block w-fit"
+                  >
+                    {/* The height is fixed so that loading a photo does not move the messages. */}
+                    <img
+                      src={photoUrl(message.photoId)}
+                      alt={`Foto enviada por ${message.authorName}`}
+                      className="h-48 max-w-full rounded-lg object-contain"
+                    />
+                  </a>
+                )}
               </article>
             )
           })}
@@ -153,9 +173,28 @@ export function Conversation({ companyId }: { companyId?: string }) {
           )}
         </div>
         {send.isError && <ErrorAlert>{errorMessage(send.error)}</ErrorAlert>}
-        <Button type="submit" className="justify-self-end" aria-disabled={send.isPending}>
-          {send.isPending ? 'Enviando…' : 'Enviar mensagem'}
-        </Button>
+        {photo && (
+          <div className="flex flex-wrap items-center gap-3">
+            <img src={photo} alt="Foto que será enviada" className="h-24 max-w-full rounded-lg border object-contain" />
+            <Button variant="ghost" onClick={() => !send.isPending && setPhoto('')}>
+              Remover foto
+            </Button>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-end gap-3">
+          <PhotoButton
+            label={photo ? 'Trocar foto' : 'Anexar foto'}
+            side={1600}
+            onPhoto={(chosen) => {
+              setError('')
+              setPhoto(chosen)
+            }}
+            onError={setError}
+          />
+          <Button type="submit" aria-disabled={send.isPending}>
+            {send.isPending ? 'Enviando…' : 'Enviar mensagem'}
+          </Button>
+        </div>
       </form>
     </div>
   )

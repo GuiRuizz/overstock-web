@@ -13,8 +13,10 @@ import {
 import type { components } from '@/api/schema'
 import { Logo } from '@/components/logo'
 import { ThemeMenu } from '@/features/appearance/theme-menu'
+import { CompanyPhoto } from '@/features/session/company-photo'
 import { SignOutButton } from '@/features/session/sign-out-button'
 import { CountReminder } from '@/features/settings/count-reminder'
+import { cn } from '@/lib/utils'
 
 const support = { to: '/suporte', label: 'Suporte', icon: MessagesSquareIcon } as const
 
@@ -40,15 +42,15 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
         ({ to }) => user.role === 'admin' || to === '/pedidos' || to === '/contagens',
       )
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <header className="bg-background flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-5">
+    <div className="relative min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <header className="bg-background flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 sm:max-lg:pr-20 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-5">
         <a
           href="#content"
           className="bg-background sr-only z-50 rounded-lg p-3 focus:not-sr-only focus:absolute"
         >
           Pular para o conteúdo
         </a>
-        <Logo alt="Overstock" className="h-7 lg:mt-2 lg:h-9 lg:self-start" />
+        <Logo alt="Overstock" className="h-7 max-lg:my-2 lg:mt-2 lg:h-9 lg:self-start" />
         <nav
           aria-label="Principal"
           className="bg-background fixed inset-x-0 bottom-0 z-40 flex justify-around overflow-x-auto border-t pb-[env(safe-area-inset-bottom)] lg:static lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:pb-0"
@@ -75,12 +77,18 @@ export function AppShell({ user }: { user: components['schemas']['CurrentUser'] 
           <SignOutButton />
         </div>
       </header>
-      <div className="min-w-0">
+      {!superadmin && (
+        <div className="absolute top-2.5 right-4 grid lg:top-4 lg:right-10">
+          <CompanyPhoto user={user} />
+        </div>
+      )}
+      {/* The space at the top is for the photo. */}
+      <div className={superadmin ? 'min-w-0' : 'min-w-0 lg:pt-19'}>
         {!superadmin && <CountReminder />}
         <main
           id="content"
           tabIndex={-1}
-          className="mx-auto max-w-6xl px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-10 lg:py-10"
+          className={cn('mx-auto max-w-6xl px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-10 lg:pb-10', superadmin && 'lg:pt-10')}
         >
           <Outlet />
         </main>

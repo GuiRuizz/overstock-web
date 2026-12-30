@@ -233,6 +233,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/company/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or replace the photo of the own company
+         * @description FR-50. The new photo gets a new ID, in `warehouse.photoId` of `GET /me`.
+         */
+        put: operations["setCompanyPhoto"];
+        post?: never;
+        /**
+         * Remove the photo of the own company
+         * @description FR-50. Also succeeds if there is none.
+         */
+        delete: operations["removeCompanyPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A photo
+         * @description FR-50, FR-51. Everyone in a company can see its photo. Only its administrators and the superadmin
+         *     can see the photos of its support conversation. For anyone else, the answer is 404.
+         */
+        get: operations["getPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/layout": {
         parameters: {
             query?: never;
@@ -1227,6 +1272,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /**
+             * Format: uuid
+             * @description For `GET /photos/{photoId}`. Absent without a photo.
+             */
+            photoId?: string;
         };
         User: {
             /** Format: uuid */
@@ -1295,10 +1345,25 @@ export interface components {
             fromSupport: boolean;
             /** Format: date-time */
             sentAt: string;
+            /**
+             * Format: uuid
+             * @description For `GET /photos/{photoId}`. Absent without a photo.
+             */
+            photoId?: string;
         };
         SupportMessageInput: {
+            /** @description Can be empty only with a photo. */
             body: string;
+            photo?: components["schemas"]["Photo"];
         };
+        PhotoInput: {
+            photo: components["schemas"]["Photo"];
+        };
+        /**
+         * Format: byte
+         * @description A JPEG in Base64, of at most 3 MB and 4096 pixels on each side.
+         */
+        Photo: string;
         SupportMessagePage: {
             items: components["schemas"]["SupportMessage"][];
             nextCursor: string | null;
@@ -2072,6 +2137,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Code `photos_unavailable`. The storage of the photos does not answer. Everything else still works. */
+        PhotosUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Any other error, such as code `internal`. */
         Problem: {
             headers: {
@@ -2090,6 +2164,7 @@ export interface components {
         Cursor: string;
         UserId: string;
         CompanyId: string;
+        PhotoId: string;
         RoomId: string;
         ColumnId: string;
         PlacementId: string;
@@ -2529,6 +2604,80 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["KeyReused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setCompanyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoInput"];
+            };
+        };
+        responses: {
+            /** @description Photo saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["PhotosUnavailable"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeCompanyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: components["parameters"]["PhotoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["PhotosUnavailable"];
             default: components["responses"]["Problem"];
         };
     };

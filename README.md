@@ -40,4 +40,4 @@ The app calls `showFloor(scene)` and `lookAtFloor(fromAbove)`. The page answers 
 
 ## API contract
 
-`contract/openapi.yaml` is a copy of the contract in `overstock-api/docs/openapi.yaml`, **version 2.3.0**. Do not edit it here. To update it, copy the new version, run `npm run api:generate`, update the version in this file, and commit the result.
+`contract/openapi.yaml` is a copy of the contract in `overstock-api/docs/openapi.yaml`, **version 2.4.0**. Do not edit it here. To update it, copy the new version, run `npm run api:generate`, update the version in this file, and commit the result.
