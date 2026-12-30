@@ -57,6 +57,25 @@ describe('products', () => {
     )
   })
 
+  test('fixed mode: leads to the products that were not found', async () => {
+    fixed()
+    recordSearches()
+    server.use(
+      http.get(at('/placements/reported-missing'), () =>
+        HttpResponse.json<Schemas['PlacementPage']>({
+          items: [{ ...fixedPlacement, reportedMissingAt: '2027-01-10T04:00:00Z' }],
+          nextCursor: null,
+        }),
+      ),
+    )
+    const { user } = renderApp('/produtos')
+    await user.click(await screen.findByRole('link', { name: 'Conferir' }))
+    const row = within(await screen.findByRole('row', { name: /SKU001/ }))
+    expect(row.getByRole('link', { name: /A3-2/ })).toBeInTheDocument()
+    expect(row.getByText(/Não encontrado em/)).toBeInTheDocument()
+    expect(row.getByRole('button', { name: /Corrigir/ })).toBeInTheDocument()
+  })
+
   test('a second barcode scan replaces the first', async () => {
     const queries = recordSearches()
     const { user } = renderApp('/produtos')

@@ -8,7 +8,7 @@ import { FormDialog } from '@/components/form-dialog'
 import { Button } from '@/components/ui/button'
 import { LocationField, useLocations } from '@/features/stock/location-field'
 import { formatUnits } from '@/features/stock/quantity'
-import { confirmPick, useOrderCache, type Order, type OrderLine } from './orders'
+import { confirmPick, useOrderCache, type Order, type OrderLine, type PickTask } from './orders'
 
 type Props = { orderId: string; line: OrderLine; onDone: (message: string) => void }
 type Errors = { units?: string; location?: string }
@@ -44,9 +44,18 @@ function readUnits(text: string, most: number): { units: number; error?: string 
   return { units }
 }
 
-/** For another quantity or another place than the one suggested, and for when no place is known. */
-export function PickDialog({ orderId, line, onDone, trigger }: Props & { trigger: ReactElement }) {
-  const left = line.orderedUnits - line.pickedUnits
+/**
+ * For another quantity or another place than the one suggested, and for when no place is known. With
+ * `reserved`, only for fewer units than the order has reserved at that place.
+ */
+export function PickDialog({
+  orderId,
+  line,
+  onDone,
+  trigger,
+  reserved,
+}: Props & { trigger: ReactElement; reserved?: PickTask }) {
+  const left = reserved?.units ?? line.orderedUnits - line.pickedUnits
   const suggested = line.tasks[0]?.location.code ?? ''
   const locations = useLocations()
   const [units, setUnits] = useState('')
@@ -72,10 +81,14 @@ export function PickDialog({ orderId, line, onDone, trigger }: Props & { trigger
     const location = locations.find(code)
     const problems: Errors = {}
     if (read.error) problems.units = read.error
-    if (code.trim() && !location) problems.location = locations.explain(code)
+    if (!reserved && code.trim() && !location) problems.location = locations.explain(code)
     setErrors(problems)
     if (Object.keys(problems).length > 0) return
-    form.save.mutate({ lineId: line.id, locationId: location?.id ?? null, units: read.units })
+    form.save.mutate({
+      lineId: line.id,
+      locationId: reserved?.location.id ?? location?.id ?? null,
+      units: read.units,
+    })
   }
 
   return (
@@ -84,7 +97,11 @@ export function PickDialog({ orderId, line, onDone, trigger }: Props & { trigger
       onOpenChange={changeOpen}
       trigger={trigger}
       title={`Separar ${line.skuCode}`}
-      description={`Falta separar ${formatUnits(left)}`}
+      description={
+        reserved
+          ? `Há ${formatUnits(left)} reservadas para este pedido em ${reserved.location.code}.`
+          : `Falta separar ${formatUnits(left)}`
+      }
       errors={errors}
       submitLabel="Confirmar"
       pending={form.save.isPending}
@@ -99,20 +116,23 @@ export function PickDialog({ orderId, line, onDone, trigger }: Props & { trigger
         onChange={(event) => setUnits(event.target.value)}
         error={errors.units}
       />
-      <LocationField
-        label="De qual localização (opcional)"
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-        hint="Se for outro lugar, o sistema passa a saber que o produto também está lá."
-        error={errors.location}
-      />
+      {!reserved && (
+        <LocationField
+          label="De qual localização (opcional)"
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          hint="Se for outro lugar, o sistema passa a saber que o produto também está lá."
+          error={errors.location}
+        />
+      )}
       {form.save.isError && <ErrorAlert>{errorMessage(form.save.error)}</ErrorAlert>}
     </FormDialog>
   )
 }
 
-export function NotFoundDialog({ orderId, line, onDone }: Props) {
-  const { location } = line.tasks[0]!
+export function NotFoundDialog({ orderId, line, task, onDone }: Props & { task: PickTask }) {
+  const { location } = task
+  const fixed = location.stockMode === 'fixed'
   const locations = useLocations()
   const [code, setCode] = useState('')
   const [errors, setErrors] = useState<Errors>({})
@@ -124,7 +144,12 @@ export function NotFoundDialog({ orderId, line, onDone }: Props) {
           body,
         }),
       ),
-    () => onDone(`${line.skuCode} não está mais registrado em ${location.code}.`),
+    () =>
+      onDone(
+        fixed
+          ? `${line.skuCode}: ${location.code} ficou marcado para um administrador conferir.`
+          : `${line.skuCode} não está mais registrado em ${location.code}.`,
+      ),
   )
 
   function changeOpen(open: boolean) {
@@ -154,9 +179,17 @@ export function NotFoundDialog({ orderId, line, onDone }: Props) {
     <FormDialog
       open={form.open}
       onOpenChange={changeOpen}
-      trigger={<Button variant="outline">Não encontrei</Button>}
+      trigger={
+        <Button variant="outline" aria-label={fixed ? `Não encontrei em ${location.code}` : undefined}>
+          Não encontrei
+        </Button>
+      }
       title={`${line.skuCode} não está em ${location.code}?`}
-      description="O produto deixa de estar registrado nesse lugar, e o sistema mostra o próximo onde procurar. Se você pegou parte das unidades, confirme essa parte antes."
+      description={
+        fixed
+          ? 'O sistema procura as unidades em outro lugar e não manda mais ninguém para lá, até um administrador conferir. Se você pegou parte das unidades, confirme essa parte antes.'
+          : 'O produto deixa de estar registrado nesse lugar, e o sistema mostra o próximo onde procurar. Se você pegou parte das unidades, confirme essa parte antes.'
+      }
       errors={errors}
       submitLabel="Confirmar que não está"
       pending={form.save.isPending}

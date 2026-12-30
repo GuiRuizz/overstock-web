@@ -11,9 +11,15 @@ import type { Placement } from './stock'
 
 type Props = {
   placements: Placement[]
-  /** What each row is: the locations of one product, or the products at one location. */
-  rows: 'locations' | 'products'
+  /** What each row is: a location of one product, a product at one location, or both. */
+  rows: 'locations' | 'products' | 'both'
   onSaved: (message: string) => void
+}
+
+const captions = {
+  locations: 'Lugares onde o produto está',
+  products: 'Produtos neste lugar',
+  both: 'Produtos e lugares',
 }
 
 export function PlacementsTable({ placements, rows, onSaved }: Props) {
@@ -24,7 +30,7 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
     <div className="panel overflow-x-auto">
       <table className="w-full text-left">
         <caption className="sr-only">
-          {rows === 'locations' ? 'Lugares onde o produto está' : 'Produtos neste lugar'}
+          {captions[rows]}
         </caption>
         <thead className="bg-muted text-muted-foreground border-b">
           <tr className="*:px-3 *:py-3 *:font-medium">
@@ -40,18 +46,7 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
           {placements.map((placement) => (
             <tr key={placement.id} className="align-top *:px-3 *:py-3">
               <th scope="row" className="font-medium">
-                {rows === 'locations' ? (
-                  <Link
-                    to="/localizacoes/$locationId"
-                    params={{ locationId: placement.location.id }}
-                    className="text-primary underline underline-offset-4"
-                  >
-                    <LocationCode
-                      code={placement.location.code}
-                      room={roomOf(placement.location.columnId)}
-                    />
-                  </Link>
-                ) : (
+                {rows !== 'locations' && (
                   <>
                     <Link
                       to="/produtos/$skuId"
@@ -62,6 +57,18 @@ export function PlacementsTable({ placements, rows, onSaved }: Props) {
                     </Link>
                     <span className="block font-normal break-words">{placement.sku.name}</span>
                   </>
+                )}
+                {rows !== 'products' && (
+                  <Link
+                    to="/localizacoes/$locationId"
+                    params={{ locationId: placement.location.id }}
+                    className="text-primary underline underline-offset-4"
+                  >
+                    <LocationCode
+                      code={placement.location.code}
+                      room={roomOf(placement.location.columnId)}
+                    />
+                  </Link>
                 )}
               </th>
               <td>

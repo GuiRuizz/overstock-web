@@ -43,8 +43,6 @@ const byCode: Record<string, string> = {
     'Não há essa quantidade registrada no lugar de origem. Confira as caixas de cada tamanho e as unidades avulsas.',
   stock_reserved:
     'Há unidades reservadas para pedidos. Mova uma quantidade menor ou espere a conclusão dos pedidos.',
-  not_implemented:
-    'A separação de pedidos ainda funciona só no estoque volátil, e o armazém está no modo fixo.',
   order_not_open: 'Este pedido já foi separado ou cancelado.',
   order_being_picked: 'Outra pessoa já está separando este pedido.',
   picker_busy: 'Você já está separando outro pedido. Conclua ou libere esse pedido antes.',
@@ -57,6 +55,10 @@ const byCode: Record<string, string> = {
   units_exceed_return: 'Não há tantas unidades a devolver. Confira a quantidade atual.',
   pick_already_undone: 'Esta retirada já foi desfeita ou devolvida.',
   not_recorded_here: 'O produto já não está registrado neste lugar. Confira o lugar atual na lista.',
+  not_reserved_here:
+    'O pedido não tem mais essas unidades reservadas neste lugar. Confira a lista, que foi atualizada.',
+  tasks_open:
+    'Ainda há unidades reservadas para pegar. Confirme “Peguei” ou “Não encontrei” em cada lugar.',
   units_missing: 'Ainda faltam unidades neste pedido. Feche esta janela e confira a lista.',
   returns_pending: 'Antes de concluir, devolva ao estoque as unidades separadas a mais.',
   photos_unavailable:

@@ -28,6 +28,7 @@ import { orderList, OrdersPage, type OrderSearch } from './features/orders/order
 import { isDay } from './features/settings/stock-settings'
 import { HistoryPage, type HistorySearch } from './features/stock/history-page'
 import { LocationPage } from './features/stock/location-page'
+import { ReportedPage } from './features/stock/reported-page'
 import { SkuPage } from './features/stock/sku-page'
 import { SkusPage } from './features/stock/skus-page'
 import type { SkuFilter } from './features/stock/stock'
@@ -186,6 +187,12 @@ const skusRoute = createRoute({
   component: SkusPage,
 })
 
+const reportedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/produtos/nao-encontrados',
+  component: ReportedPage,
+})
+
 const skuRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/produtos/$skuId',
@@ -249,6 +256,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   layoutRoute,
   skusRoute,
+  reportedRoute,
   skuRoute,
   locationRoute,
   ordersRoute,

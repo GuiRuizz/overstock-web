@@ -13,6 +13,7 @@ type Schemas = components['schemas']
 export type Order = Schemas['OrderDetail']
 export type OrderSummary = Schemas['OrderSummary']
 export type OrderLine = Schemas['OrderLine']
+export type PickTask = OrderLine['tasks'][number]
 export type OrderFilter = Pick<
   NonNullable<operations['listOrders']['parameters']['query']>,
   'status' | 'number' | 'returnsPending'
@@ -27,6 +28,11 @@ export const useOrders = (filter: OrderFilter) =>
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor,
   })
+
+/** In fixed mode the order takes only what it has reserved, and units can be missing. */
+export const isFixed = (line: OrderLine) =>
+  line.tasks.some(({ location }) => location.stockMode === 'fixed') ||
+  (line.missingUnits > 0 && !line.unresolved)
 
 const orderKey = (orderId: string) => ['orders', 'one', orderId]
 

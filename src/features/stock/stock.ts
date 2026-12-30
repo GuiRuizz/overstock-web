@@ -48,6 +48,16 @@ export const useMovements = (filter: MovementFilter) =>
     ...paged,
   })
 
+/** Only fixed mode has these. */
+export const useReported = (enabled: boolean) =>
+  useInfiniteQuery({
+    queryKey: ['stock', 'reported'],
+    queryFn: ({ pageParam }) =>
+      request(api.GET('/placements/reported-missing', { params: { query: { cursor: pageParam } } })),
+    enabled,
+    ...paged,
+  })
+
 /** A stock change can show in the lists, the product, both locations and the history. */
 export function useRefreshStock() {
   const queryClient = useQueryClient()

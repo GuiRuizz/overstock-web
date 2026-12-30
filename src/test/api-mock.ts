@@ -209,6 +209,7 @@ export const server = setupServer(
   http.get(at('/layout'), () => layout(columns)),
   http.get(at('/stock-settings'), () => HttpResponse.json(settings)),
   http.get(at('/counts'), () => countPage([])),
+  http.get(at('/placements/reported-missing'), () => HttpResponse.json({ items: [], nextCursor: null })),
   http.get(at('/counts/{countId}'), () => HttpResponse.json(count)),
   http.get(at('/counts/{countId}/locations'), () => countLocations([true, false])),
   http.get(at('/counts/{countId}/not-found-skus'), () => skuPage([sku])),
